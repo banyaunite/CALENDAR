@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Yasharahla Calendar (2026–2034)</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Yasharahla" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><circle cx='50' cy='50' r='30' fill='%2338bdf8'/><circle cx='60' cy='46' r='26' fill='%230f172a'/></svg>" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --nm:#38bdf8; --high:#fbbf24; --feast:#34d399; --home:#c084fc; --sab:#64748b; --accent:#6366f1; --danger:#f87171; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:max(12px,env(safe-area-inset-top)) 12px max(28px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; }
+    .container { width:100%; max-width:1100px; display:flex; flex-direction:column; gap:12px; }
+    .card { background:var(--card); padding:14px 16px; border-radius:14px; border:1px solid var(--border); }
+    h1 { margin:0; font-size:1.15rem; }
+    .sub { font-size:.8rem; color:var(--muted); margin-top:2px; line-height:1.35; }
+    .top-bar { display:flex; flex-direction:column; gap:10px; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+    .grp { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .cities-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; width:100%; }
+    .city-slot { display:flex; flex-direction:column; gap:3px; }
+    .city-slot label { font-size:.72rem; color:var(--muted); font-weight:600; }
+    select,button,input[type="text"] { background:var(--bg); color:var(--text); border:1px solid var(--border); padding:8px 10px; border-radius:10px; font-size:.88rem; min-height:38px; }
+    select { width:100%; } .nav-sel { width:auto; }
+    button { cursor:pointer; font-weight:600; } button:active { transform:scale(.97); }
+    .btn-primary { background:var(--accent); border-color:var(--accent); }
+    .btn-sm { padding:4px 9px; min-height:28px; font-size:.76rem; margin-top:6px; }
+    .btn-danger { background:transparent; border-color:rgba(248,113,113,.45); color:var(--danger); padding:4px 8px; min-height:30px; font-size:.78rem; }
+    .toggle-lbl { display:inline-flex; align-items:center; gap:6px; font-size:.82rem; color:var(--text); background:var(--bg); border:1px solid var(--border); padding:6px 10px; border-radius:10px; cursor:pointer; }
+    .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:.78rem; color:var(--muted); padding:0 4px; }
+    .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-inline-end:5px; }
+    .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; background:var(--card); padding:10px; border-radius:14px; border:1px solid var(--border); }
+    .day-name { text-align:center; font-weight:700; font-size:.75rem; color:var(--muted); padding-bottom:4px; }
+    .cell { min-height:84px; background:var(--bg); border:1px solid var(--border); border-radius:9px; padding:5px; display:flex; flex-direction:column; gap:3px; cursor:pointer; overflow:hidden; }
+    .cell.empty { background:transparent; border-color:transparent; cursor:default; }
+    .cell.today { border-color:var(--nm); box-shadow:inset 0 0 0 1px var(--nm); }
+    .cell.selected { border-color:var(--high); background:rgba(99,102,241,.16); }
+    .cell.sabbath-bg { background:rgba(100,116,139,.12); }
+    .date-row { display:flex; justify-content:space-between; align-items:center; gap:2px; }
+    .date-num { font-weight:700; font-size:.85rem; color:var(--muted); } .cell.today .date-num { color:var(--nm); }
+    .heb-tag { font-size:.62rem; color:#64748b; font-weight:600; }
+    .badge { font-size:.66rem; padding:2px 5px; border-radius:5px; line-height:1.2; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .badge.nm { background:rgba(56,189,248,.18); color:var(--nm); border:1px solid rgba(56,189,248,.4); }
+    .badge.high { background:rgba(251,191,36,.18); color:var(--high); border:1px solid rgba(251,191,36,.4); }
+    .badge.feast { background:rgba(52,211,153,.18); color:var(--feast); border:1px solid rgba(52,211,153,.4); }
+    .badge.home { background:rgba(192,132,252,.18); color:var(--home); border:1px solid rgba(192,132,252,.4); }
+    .badge.sab { background:rgba(100,116,139,.2); color:#cbd5e1; border:1px solid rgba(100,116,139,.4); }
+    .mobile-dots { display:none; gap:3px; flex-wrap:wrap; margin-top:2px; } .m-dot { width:7px; height:7px; border-radius:50%; }
+    .panel-title { font-size:1rem; font-weight:700; margin:0 0 8px; }
+    .ev-box { padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--border); margin-bottom:8px; }
+    .ev-box.sab-overridden { opacity:.78; border-style:dashed; }
+    .ev-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; font-weight:700; font-size:.93rem; }
+    .ev-meta { font-size:.8rem; color:var(--muted); margin-top:4px; line-height:1.35; }
+    .seder-banner { margin-top:6px; padding:6px 8px; border-radius:7px; background:rgba(56,189,248,.1); border:1px solid rgba(56,189,248,.3); font-size:.82rem; color:#bae6fd; }
+    .verse-drawer { margin-top:8px; padding:9px 11px; border-radius:8px; background:rgba(15,23,42,.95); border:1px solid var(--border); font-size:.82rem; line-height:1.5; color:#e2e8f0; display:none; }
+    .verse-drawer.open { display:block; }
+    .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+    .chip { font-size:.74rem; padding:2px 7px; border-radius:6px; font-weight:600; border:1px solid var(--border); background:rgba(148,163,184,.1); color:#e2e8f0; }
+    .chip.ok { border-color:rgba(52,211,153,.45); background:rgba(52,211,153,.14); color:#a7f3d0; }
+    .chip.stop { border-color:rgba(248,113,113,.5); background:rgba(248,113,113,.15); color:#fecaca; }
+    .chip.gold { border-color:rgba(251,191,36,.5); background:rgba(251,191,36,.16); color:#fde68a; }
+    .add-row { display:flex; gap:8px; margin-top:8px; } .add-row input { flex:1; }
+    .glance-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.82rem; margin-top:8px; }
+    th,td { border:1px solid var(--border); padding:7px 9px; text-align:start; vertical-align:top; }
+    th { background:var(--bg); color:var(--nm); white-space:nowrap; }
+    td.split-diff { background:rgba(251,191,36,.14); }
+    .type-pill { display:inline-block; font-size:.68rem; font-weight:700; padding:1px 6px; border-radius:4px; margin-inline-end:6px; }
+    .pill-nm { background:rgba(56,189,248,.2); color:var(--nm); } .pill-high { background:rgba(251,191,36,.2); color:var(--high); }
+    .pill-feast { background:rgba(52,211,153,.2); color:var(--feast); } .pill-home { background:rgba(192,132,252,.2); color:var(--home); }
+    .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,.84); z-index:999; display:none; align-items:center; justify-content:center; padding:12px; }
+    .modal-bg.open { display:flex; }
+    .modal-card { width:100%; max-width:720px; max-height:94vh; overflow-y:auto; }
+    .dir-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:6px; margin-top:8px; }
+    #mapBox { width:100%; height:290px; border-radius:10px; border:1px solid var(--border); margin:10px 0; background:#091224; overflow:hidden; }
+    .ext-link { color:var(--nm); text-decoration:none; font-size:.78rem; font-weight:600; margin-inline-end:10px; }
+    .hidden { display:none !important; }
+    .warn { background:rgba(248,113,113,.15); border:1px solid var(--danger); color:#fecaca; padding:10px 12px; border-radius:10px; font-size:.85rem; display:none; }
+    @media (max-width:640px) { .cell{min-height:54px;padding:4px} .badge{display:none} .mobile-dots{display:flex} .heb-tag{font-size:.56rem} #mapBox{height:240px} }
+    @media print {
+      body{background:#fff;color:#000;padding:0} .card{background:#fff;border:1px solid #ccc;color:#000}
+      .no-print,.add-row,.btn-danger,.btn-sm{display:none!important} th{background:#eee;color:#000} th,td{border-color:#bbb;color:#000}
+      .sub,.ev-meta,.date-num{color:#333!important} .chip{color:#000!important;background:#f3f4f6!important;border-color:#bbb!important} .cell{background:#fff;border-color:#ccc}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="astroWarn" class="warn"></div>
+
+    <header class="card top-bar">
+      <div class="row">
+        <div>
+          <h1 id="appTitle">🌑 Masharah Yasharahla Calendar (2026–2034)</h1>
+          <div class="sub" id="appSub">18° Astronomical Twilight (or Lowest Depression) • Floored Start / Ceiled End</div>
+        </div>
+        <div class="grp no-print">
+          <select id="langSelect" class="nav-sel" aria-label="Language">
+            <option value="en">🌐 English</option><option value="es">🌐 Español</option>
+            <option value="ceb">🌐 Cebuano</option><option value="fr">🌐 Français</option><option value="he">🌐 עברית</option>
+          </select>
+          <button id="guideBtn">📖 <span id="guideBtnLbl">Guide</span></button>
+          <button id="mapOpenBtn" class="btn-primary">🌍 <span id="mapBtnLbl">Map &amp; 150+ Cities</span></button>
+          <button id="printBtn">🖨️ <span id="printBtnLbl">Print / PDF</span></button>
+          <button id="exportBtn">📅 <span id="exportBtnLbl">Export .ics</span></button>
+        </div>
+      </div>
+
+      <div class="cities-row no-print">
+        <div class="city-slot"><label for="city1" id="lblCity1">City 1 (Main Calendar)</label><select id="city1"></select></div>
+        <div class="city-slot"><label for="city2" id="lblCity2">City 2 (Optional Compare)</label><select id="city2"></select></div>
+        <div class="city-slot"><label for="city3" id="lblCity3">City 3 (Optional Compare)</label><select id="city3"></select></div>
+      </div>
+
+      <div class="row no-print">
+        <div class="grp">
+          <button id="prevBtn">◀</button><select id="monthSelect" class="nav-sel"></select><select id="yearSelect" class="nav-sel"></select><button id="nextBtn">▶</button><button id="todayBtn">Today</button>
+        </div>
+        <div class="grp">
+          <label class="toggle-lbl"><input type="checkbox" id="gridToggle" checked /> <span id="lblGrid">Calendar Grid</span></label>
+          <label class="toggle-lbl"><input type="checkbox" id="glanceToggle" checked /> 📋 <span id="lblGlance">Year at a Glance</span></label>
+          <label class="toggle-lbl"><input type="checkbox" id="timesToggle" checked /> 🕒 <span id="lblTimes">Show Times</span></label>
+          <label class="toggle-lbl"><input type="checkbox" id="sabToggle" checked /> <span id="lblSab">Sabbaths</span></label>
+        </div>
+      </div>
+    </header>
+
+    <section class="card hidden" id="guideSection">
+      <div class="row"><h2 class="panel-title" id="guideTitle" style="margin:0;">📖 Observation &amp; Timing Guide</h2><button id="guideCloseBtn" class="no-print">✕</button></div>
+      <div id="guideBody" class="sub" style="margin-top:8px; color:#e2e8f0; line-height:1.55;"></div>
+    </section>
+
+    <section class="card" id="glanceSection">
+      <div class="row"><h2 class="panel-title" id="glanceTitle" style="margin:0;">📋 Year at a Glance</h2><span class="sub" id="glanceNote">Yellow = +1 day shift</span></div>
+      <div class="glance-wrap"><table><thead id="glanceHead"></thead><tbody id="glanceBody"></tbody></table></div>
+    </section>
+
+    <div id="gridArea">
+      <div class="legend" style="margin-bottom:8px;">
+        <span><i class="dot" style="background:var(--nm)"></i><span id="legNm">NM (Day 1)</span></span>
+        <span><i class="dot" style="background:var(--high)"></i><span id="legHigh">HIGH</span></span>
+        <span><i class="dot" style="background:var(--feast)"></i><span id="legFeast">FEAST</span></span>
+        <span><i class="dot" style="background:var(--home)"></i><span id="legHome">HoMe</span></span>
+        <span><i class="dot" style="background:var(--sab)"></i><span id="legSab">Sabbath</span></span>
+      </div>
+
+      <div class="grid" id="calendarGrid"></div>
+
+      <section class="card" style="margin-top:12px;">
+        <h2 class="panel-title" id="selectedDayTitle">Select a date</h2>
+        <div id="selectedDayEvents"></div>
+        <div class="add-row no-print"><input type="text" id="newEventInput" placeholder="Add personal note..." /><button id="addEventBtn" class="btn-primary">+ Add</button></div>
+      </section>
+
+      <section class="card" style="margin-top:12px;">
+        <h2 class="panel-title" id="monthListTitle">Monthly Schedule</h2>
+        <div id="monthList"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="mapModal">
+    <div class="card modal-card">
+      <div class="row"><h2 class="panel-title" id="mapModalTitle" style="margin:0;">🌍 World City Finder &amp; Zoom Map</h2><button id="mapCloseBtn">✕</button></div>
+      <div class="sub" id="mapHint">Browse Continent → Country → State → City (offline), search any town, tap GPS, or pinch-zoom &amp; tap the map.</div>
+      <div class="grp" style="margin-top:8px;">
+        <input type="text" id="citySearchInput" style="flex:1;" placeholder="Search any city/town worldwide..." />
+        <button id="citySearchBtn">🔍</button><button id="gpsBtn">📍 GPS</button>
+      </div>
+      <div class="dir-grid">
+        <select id="dirCont"></select><select id="dirCountry"></select><select id="dirState"></select><select id="dirCity"></select>
+      </div>
+      <div id="mapBox"></div>
+      <div id="mapOfflineNote" class="sub hidden" style="color:var(--high);">Map tiles require internet; the 150+ city directory above works offline.</div>
+      <div class="ev-box" style="margin-top:6px;">
+        <div class="ev-head" id="pinTitle">Select or tap a location</div>
+        <div class="ev-meta" id="pinCoords"></div>
+        <div id="pinLinks" style="margin-top:4px;"></div>
+      </div>
+      <div class="row">
+        <span class="sub" id="populateLbl">Assign to:</span>
+        <div class="grp">
+          <button class="btn-primary" id="assignC1">Set City 1</button><button id="assignC2">Set City 2</button><button id="assignC3">Set City 3</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. EMBEDDED VERSES (Brenton LXX OT + KJV NT & Apocrypha)
+    const VERSES_DB = {
+      sab: [
+        ["Ex 20:8–11 (Brenton LXX)", "Remember the sabbath day to keep it holy. Six days thou shalt labour, and shalt perform all thy work. But on the seventh day is the sabbath of the Lord thy God; on it thou shalt do no work, thou, nor thy son, nor thy daughter, thy servant nor thy maidservant, thine ox nor thine ass, nor any cattle of thine, nor the stranger that sojourns with thee. For in six days the Lord made the heaven and the earth, and the sea, and all things in them, and rested on the seventh day."],
+        ["Lev 23:3 (Brenton LXX)", "Six days shalt thou do works, but on the seventh day is the sabbath; a rest, a holy convocation to the Lord: thou shalt not do any work, it is a sabbath to the Lord in all your dwellings."]
+      ],
+      nm: [
+        ["Ex 12:2 (Brenton LXX)", "This month shall be to you the beginning of months: it is the first to you among the months of the year."],
+        ["Num 28:11 (Brenton LXX)", "And at the new moons ye shall bring a whole-burnt-offering to the Lord, two calves of the herd, and one ram, seven lambs of a year old without blemish."],
+        ["Ps 81:3 (Brenton LXX 80:3)", "Blow the trumpet at the new moon, in the glorious day of your feast."]
+      ],
+      pass: [
+        ["Lev 23:5 (Brenton LXX)", "In the first month, on the fourteenth day of the month, between the evening times is the Lord's passover."],
+        ["Ex 12:15–18 (Brenton LXX)", "Seven days ye shall eat unleavened bread, and from the first day ye shall utterly remove leaven from your houses... And the first day shall be called holy, and the seventh day shall be a holy convocation to you: ye shall do no servile work on them... Beginning on the fourteenth day of the first month at even, ye shall eat unleavened bread until the evening of the twenty-first day."]
+      ],
+      ulb: [
+        ["Ex 12:15–16 (Brenton LXX)", "Seven days ye shall eat unleavened bread... And the first day shall be called holy, and the seventh day shall be a holy convocation to you: ye shall do no servile work on them."],
+        ["Lev 23:6–8 (Brenton LXX)", "And on the fifteenth day of this month is the feast of unleavened bread to the Lord; seven days shall ye eat unleavened bread. And the first day shall be a holy convocation to you: ye shall do no servile work. And ye shall offer whole burnt offerings to the Lord seven days; and the seventh day shall be a holy convocation to you: ye shall do no servile work."]
+      ],
+      ff: [["Lev 23:10–14 (Brenton LXX)", "When ye shall enter into the land which I give you, and reap the harvest of it, then shall ye bring a sheaf, the first-fruits of your harvest, to the priest; and he shall lift up the sheaf before the Lord, to be accepted for you. On the morrow of the first day the priest shall lift it up."]],
+      shav: [["Lev 23:15–16, 21 (Brenton LXX)", "And ye shall number to yourselves from the day after the sabbath, from the day on which ye shall offer the sheaf of the heave-offering, seven full weeks: until the morrow after the last week ye shall number fifty days... And ye shall call this day a convocation: it shall be holy to you; ye shall do no servile work on it."]],
+      ps: [["Num 9:10–11 (Brenton LXX)", "Whatever man shall be unclean by reason of a dead body, or on a journey far off, among you, or among your posterity; he shall then keep the passover to the Lord, in the second month, on the fourteenth day; in the evening they shall offer it, with unleavened bread and bitter herbs shall they eat it."]],
+      sim: [["1 Macc 13:51 (KJV)", "And entered into it the three and twentieth day of the second month in the hundred seventy and first year, with thanksgiving, and branches of palm trees, and with harps, and cymbals, and with viols, and hymns, and songs: because there was destroyed a great enemy out of Israel."]],
+      tr: [
+        ["Jer 39:2 (Brenton LXX)", "And in the eleventh year of Sedekias, in the fourth month, on the ninth day of the month, the city was broken up."],
+        ["Zech 8:19 (Brenton LXX)", "Thus saith the Lord Almighty, The fourth fast, and the fifth fast, and the seventh fast, and the tenth fast, shall be to the house of Juda for joy and gladness, and for goodly feasts."]
+      ],
+      ta: [
+        ["Jer 52:12 (Brenton LXX)", "And in the fifth month, on the tenth day of the month, Nabuzardan the captain of the guard, who waited on the king of Babylon, came to Jerusalem."],
+        ["Zech 8:19 (Brenton LXX)", "The fourth fast, and the fifth fast, and the seventh fast, and the tenth fast, shall be to the house of Juda for joy and gladness."]
+      ],
+      kh: [
+        ["Neh 10:34 (Brenton LXX)", "And we cast lots for the office of wood-bearing, we the priests, and the Levites, and the people, to bring wood into the house of our God, according to the house of our families, at certain set times, year by year, to burn on the altar of the Lord our God."],
+        ["Lev 6:12 (Brenton LXX)", "And the fire on the altar shall be kept burning on it, and shall not be extinguished; and the priest shall burn on it wood every morning."]
+      ],
+      yt: [["Lev 23:24–25 (Brenton LXX)", "In the seventh month, on the first day of the month, ye shall have a rest, a memorial of trumpets: it shall be to you a holy convocation. Ye shall do no servile work, and ye shall offer a whole-burnt-offering to the Lord."]],
+      tg: [["Zech 8:19 (Brenton LXX)", "The fourth fast, and the fifth fast, and the seventh fast, and the tenth fast, shall be to the house of Juda for joy and gladness (see also Jer 41:1–3; 2 Ki 25:21–25)."]],
+      aton: [["Lev 23:27–32 (Brenton LXX)", "Also on the tenth day of this seventh month is a day of atonement: it shall be a holy convocation to you; and ye shall humble your souls... Ye shall do no work on this self-same day... from evening to evening ye shall keep your sabbaths."]],
+      tab: [["Lev 23:34–36 (Brenton LXX)", "On the fifteenth day of this seventh month, there shall be a feast of tabernacles seven days to the Lord. And on the first day shall be a holy convocation; ye shall do no servile work... and the eighth-day shall be a holy convocation to you... ye shall do no servile work."]],
+      chan: [
+        ["John 10:20–23 (KJV)", "And many of them said, He hath a devil, and is mad; why hear ye him? Others said, These are not the words of him that hath a devil. Can a devil open the eyes of the blind? And it was at Jerusalem the feast of the dedication, and it was winter. And Jesus walked in the temple in Solomon's porch."],
+        ["1 Macc 4:52, 59 (KJV)", "Now on the five and twentieth day of the ninth month, which is called the month Casleu, in the hundred forty and eighth year, they rose up betimes in the morning... Moreover Judas and his brethren with the whole congregation of Israel ordained, that the days of the dedication of the altar should be kept in their season from year to year by the space of eight days, from the five and twentieth day of the month Casleu, with mirth and gladness."],
+        ["2 Macc 1:18 (KJV)", "Therefore whereas we are now purposed to keep the purification of the temple upon the five and twentieth day of the month Casleu, we thought it necessary to certify you thereof, that ye also might keep it, as the feast of the tabernacles..."]
+      ],
+      tt: [["Jer 52:4 / Ezek 24:1 (Brenton LXX)", "In the ninth year of his reign, in the tenth month, on the tenth day of the month, Nabuchodonosor king of Babylon came against Jerusalem... (Zech 8:19: ...and the tenth fast, shall be to the house of Juda for joy and gladness)."]],
+      nic: [["2 Macc 15:36 (KJV)", "And they ordained all with a common decree in no case to let that day pass without solemnity, but to celebrate the thirteenth day of the twelfth month, which in the Syrian tongue is called Adar, the day before Mardocheus' day."]],
+      pur: [
+        ["Esth 9:21 (Brenton LXX)", "To establish these as joyful days, and to keep the fourteenth and fifteenth days of the month Adar, yearly."],
+        ["2 Macc 15:36 (KJV)", "...the thirteenth day of the twelfth month, which in the Syrian tongue is called Adar, the day before Mardocheus' day."]
+      ]
+    };
+
+    // 2. ALL 175 SEDARIM (Compact format: "num|Book Ch:V|HebIncipit~...")
+    const H2P = {"א":"\u{10900}","ב":"\u{10901}","ג":"\u{10902}","ד":"\u{10903}","ה":"\u{10904}","ו":"\u{10905}","ז":"\u{10906}","ח":"\u{10907}","ט":"\u{10908}","י":"\u{10909}","כ":"\u{1090A}","ל":"\u{1090B}","מ":"\u{1090C}","נ":"\u{1090D}","ס":"\u{1090E}","ע":"\u{1090F}","פ":"\u{10910}","צ":"\u{10911}","ק":"\u{10912}","ר":"\u{10913}","ש":"\u{10914}","ת":"\u{10915}"};
+    const h2p = s => [...s].map(c => H2P[c] || c).join("");
+    const SEDARIM_175 = ("1|Gen 2:4|זה ספר תולדות השמימ~2|Gen 3:22|הנ האדמ~3|Gen 5:1|זה ספר תולדת אדמ~4|Gen 6:9|אלה תולדת נח~5|Gen 8:1|ויזכר אלהימ~6|Gen 8:15|צא מנ התבה~7|Gen 9:18|ויהיו בני נח~8|Gen 11:1|ויהי כל הארצ שפה~9|Gen 12:1|ויאמר יהוה אל אברמ לכ לכ~10|Gen 14:1|ויהי בימי אמרפל~11|Gen 15:1|במחזה לאמר~12|Gen 16:1|ושרי אשת~13|Gen 17:1|ויהי אברמ בנ תשעימ~14|Gen 18:1|וירא אליו~15|Gen 19:1|ויבאו שני~16|Gen 20:1|ויסע משמ~17|Gen 21:1|ויהוה פקד~18|Gen 22:1|והאלהימ נסה~19|Gen 22:20|הנה ילדה מלכה~20|Gen 24:1|ואברהמ זקנ~21|Gen 24:42|ואבא היומ~22|Gen 25:1|ויספ אברהמ~23|Gen 25:19|ואלה תולדת יצחק~24|Gen 26:12|ויזרע יצחק~25|Gen 27:1|ויהי כי זקנ יצחק~26|Gen 27:28|ויתנ לכ~27|Gen 28:10|ויצא יעקב~28|Gen 29:31|וירא יהוה כי שנואה~29|Gen 30:22|ויזכר אלהימ את רחל~30|Gen 31:3|שוב אל ארצ~31|Gen 32:4|וישלח יעקב~32|Gen 33:18|ויבא יעקב שלמ~33|Gen 35:9|וירא אלהימ אל יעקב עוד~34|Gen 37:1|וישב יעקב~35|Gen 38:1|ויהי בעת ההוא~36|Gen 39:1|ויוספ הורד~37|Gen 40:1|חטאו משקה~38|Gen 41:1|מקצ שנתימ~39|Gen 41:38|הנמצא כזה~40|Gen 42:1|כי יש שבר~41|Gen 42:18|ביומ השלישי~42|Gen 43:14|ואל שדי~43|Gen 44:18|ויגש אליו יהודה~44|Gen 46:28|ואת יהודה שלח~45|Gen 48:1|אביכ חלה~46|Gen 49:1|ויקרא יעקב אל בניו~47|Gen 49:27|בנימינ זאב~48|Exod 1:1|ואלה שמות~49|Exod 2:1|וילכ איש מבית לוי~50|Exod 3:1|ומשה היה רעה~51|Exod 4:18|וילכ משה וישב~52|Exod 6:2|וארא אל אברהמ~53|Exod 7:8|כי ידבר אלכמ~54|Exod 8:16|השכמ בבקר והתיצב לפני פרעה~55|Exod 9:13|כי בפעמ הזאת~56|Exod 10:1|הכבדתי את לבו~57|Exod 11:1|עוד נגע אחד~58|Exod 12:29|ויהי בחצי הלילה~59|Exod 13:1|קדש לי~60|Exod 14:15|מה תצעק אלי~61|Exod 16:4|הנני ממטיר~62|Exod 16:28|עד אנה מאנתמ~63|Exod 18:1|וישמע יתרו~64|Exod 19:6|ואתמ תהיו לי~65|Exod 21:1|ואלה המשפטימ~66|Exod 22:24|אמ כספ תלוה~67|Exod 23:20|הנה אנכי שלח~68|Exod 25:1|ויקחו לי תרומה~69|Exod 26:1|ואת המשכנ תעשה~70|Exod 26:31|ועשית פרכת~71|Exod 27:20|ואתה תצוה~72|Exod 29:1|וזה הדבר אשר תעשה~73|Exod 30:1|ועשית מזבח מקטר~74|Exod 31:1|ראה קראתי~75|Exod 32:15|ויפנ משה וירד~76|Exod 34:1|פסל לכ~77|Exod 34:27|כתב לכ~78|Exod 35:30|ראו קרא יהוה~79|Exod 38:1|ויעש בצלאל את הארנ~80|Exod 39:1|כל הזהב העשוי~81|Exod 39:11|ויביאו את המשכנ~82|Lev 1:1|ויקרא אל משה~83|Lev 4:1|נפש כי תחטא בשגגה~84|Lev 5:1|ונפש כי תחטא~85|Lev 5:14|נפש כי תמעל~86|Lev 6:12|זה קרבנ אהרנ~87|Lev 8:1|קח את אהרנ~88|Lev 10:8|יינ ושכר~89|Lev 11:1|זאת החיה~90|Lev 12:1|אשה כי תזריע~91|Lev 13:29|בראש או בזקנ~92|Lev 14:1|תורת המצרע~93|Lev 14:33|ונתתי נגע~94|Lev 15:1|איש איש כי~95|Lev 15:25|ואשה כי יזוב~96|Lev 17:1|אשר ישחט~97|Lev 18:1|כמעשה ארצ מצרימ~98|Lev 19:1|קדשימ תהיו~99|Lev 19:23|ונטעתמ כל עצ~100|Lev 21:1|אמר אל הכהנימ~101|Lev 22:17|אשר יקריב~102|Lev 23:9|וקצרתמ~103|Lev 23:15|וספרתמ לכמ~104|Lev 24:1|שמנ זית~105|Lev 25:14|וכי תמכרו~106|Lev 25:35|וכי ימוכ אחיכ~107|Lev 26:3|אמ בחקתי~108|Lev 27:1|איש כי יפלא~109|Num 1:1|במדבר סיני~110|Num 2:1|איש על דגלו~111|Num 3:1|ואלה תולדת אהרנ~112|Num 4:17|אל תכריתו~113|Num 5:11|כי תשטה~114|Num 6:1|כי יפלא לנדר~115|Num 6:22|כה תברכו~116|Num 7:48|ביומ השביעי~117|Num 8:1|בהעלתכ~118|Num 10:1|עשה לכ שתי חצוצרת~119|Num 11:16|אספה לי~120|Num 11:23|היד יהוה תקצר~121|Num 13:1|שלח לכ~122|Num 14:11|עד אנה ינאצני~123|Num 15:1|כי תבאו אל ארצ~124|Num 16:1|ויקח קרח~125|Num 17:16|וקח מאתמ מטה~126|Num 18:25|ואל הלוימ~127|Num 19:1|זאת חקת~128|Num 20:14|וישלח משה מלאכימ~129|Num 22:2|וירא בלק~130|Num 23:10|מי מנה~131|Num 25:1|וישב ישראל~132|Num 25:10|פינחס בנ אלעזר~133|Num 26:19|בני יהודה~134|Num 26:52|לאלה תחלק~135|Num 27:15|יפקד יהוה~136|Num 28:26|וביומ הבכורימ~137|Num 30:2|ראשי המטות~138|Num 31:1|נקמ נקמת~139|Num 31:25|שא את ראש~140|Num 32:1|ומקנה רב~141|Num 33:1|אלה מסעי~142|Num 34:1|זאת הארצ~143|Num 35:9|והקריתמ לכמ~144|Deut 1:1|אלה הדברימ~145|Deut 2:2|רב לכמ~146|Deut 2:31|ראה החלתי~147|Deut 3:23|ואתחננ~148|Deut 4:25|כי תוליד~149|Deut 4:41|אז יבדיל~150|Deut 6:4|שמע ישראל~151|Deut 7:12|והיה עקב~152|Deut 9:1|אתה עבר~153|Deut 10:1|בעת ההוא אמר~154|Deut 11:10|כי הארצ אשר~155|Deut 12:20|כי ירחיב~156|Deut 13:2|כי יקומ בקרבכ~157|Deut 14:1|בנימ אתמ~158|Deut 15:7|כי יהיה בכ אביונ~159|Deut 16:18|שפטימ ושטרימ~160|Deut 17:14|אשימה עלי מלכ~161|Deut 18:14|כי הגוימ האלה~162|Deut 20:10|כי תקרב אל עיר~163|Deut 21:10|כי תצא למלחמה~164|Deut 22:6|כי יקרא קנ~165|Deut 23:10|כי תצא מחנה~166|Deut 23:22|כי תדר נדר~167|Deut 24:19|כי תקצר~168|Deut 26:1|והיה כי תבוא~169|Deut 28:1|והיה אמ שמוע~170|Deut 29:10|אתמ נצבימ~171|Deut 30:11|כי המצוה הזאת~172|Deut 31:14|הנ קרבו ימיכ~173|Deut 32:1|האזינו השמימ~174|Deut 33:1|וזאת הברכה~175|Gen 1:1|בראשית ברא").split("~").map(x => { const [n,r,h]=x.split("|"); return {n:Number(n),r,h}; });
+
+    // 3. TRANSLATIONS (EN, ES, CEB, FR, HE)
+    const I18N = {
+      en: {
+        dir:"ltr", title:"🌑 Masharah Yasharahla Calendar (2026–2034)", sub:"18° Astronomical Twilight (or Lowest Depression) • Floored Start / Ceiled End",
+        guideBtn:"Guide", mapBtn:"Map & 150+ Cities", printBtn:"Print / PDF", exportBtn:"Export .ics",
+        c1:"City 1 (Main Calendar)", c2:"City 2 (Optional Compare)", c3:"City 3 (Optional Compare)", none:"— None —", today:"Today",
+        grid:"Calendar Grid", glance:"Year at a Glance", times:"Show Times", sab:"Sabbaths", glanceNote:"Yellow = +1 day shift",
+        obsCol:"Observance", ruleCol:"Rules / Ref", legNm:"NM (Day 1)", legHigh:"HIGH", legFeast:"FEAST", legHome:"HoMe", legSab:"Sabbath (Fri Nite)",
+        noEv:"No appointed times on this evening.", noMonthEv:"No Feast/NM dates in this month.", addPh:"Add personal note...", addBtn:"+ Add", delBtn:"Delete",
+        readBtn:"📜 Read Verses", hideBtn:"📜 Hide Verses",
+        sederLbl:"📖 Weekly Torah Seder #{n}: {r} — {h} ({p})",
+        sederSkip:"🕯️ No Weekly Sabbath Seder today (Holy Day / Feast Week / New Moon)",
+        sabTitle:"Weekly Sabbath (Fri Nite → Sat Nite)", sabOver:"Weekly Sabbath — Overridden Tonight (Feasting, Fire & Car OK)", sabTight:"Weekly Sabbath — Strict Precedence (No Fire/Car)",
+        mapTitle:"🌍 World City Finder & Zoom Map", mapHint:"Browse Continent → Country → State → City (offline), search any town, tap GPS, or pinch-zoom & tap map.",
+        searchPh:"Search any city/town worldwide...", assign:"Assign to:", guideTitle:"📖 Observation & Timing Guide",
+        guideHtml:"• <b>Ceremonial Day:</b> Starts at local <b>18° Astronomical Twilight</b> immediately prior to conjunction (floored to :00), ends at next evening's 18° twilight (ceiled to next minute :00).<br>• <b>*Holy Convocation / Miqra Qodesh:</b> Holy days have restrictions on <b>work, school, business (buy/sell), uncleanness, sex, etc.</b><br>• <b>Weekly Sedarim:</b> Sequential 175-Seder cycle (Dec 25–26, 2026 = Seder 136); <b>skipped</b> on Holy Days, Feast Weeks (Unleavened Bread &amp; Tabernacles), and New Moons; <b>normal readings</b> on Pesach Sheni.<br>• <b>Sabbath Overlap:</b> <b>*</b> NM or <b>††</b> Non-Fast High Day → Feasting, fire &amp; car override. <b>**</b> Memorial → Sabbath rules take precedence. <b>***</b> Atonement → Full Fast, no work, no fire/car.",
+        chips:{ conv:"🏛️ Convocation", fireOk:"🔥🚗 Fire/Car OK", noFire:"🚫 Fire/Car", noWork:"🛑 No Work/School/Buy/Sex", workOk:"💼 Work OK", meals:"🍽️ Meals", pFast:"⏳ Partial Fast", fFast:"🚫🍽️ FULL FAST", inter:"✨ Intermediate Day" },
+        months:["January","February","March","April","May","June","July","August","September","October","November","December"], days:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+        ov:{ nm:"* NM on Sabbath: Feasting, fire & car override Sabbath", high:"†† High Day on Sabbath: Feasting overrides Sabbath", aton:"*** Atonement on Sabbath: Full Fast, no work, no fire/car", home:"** Memorial on Sabbath: Sabbath rules take precedence (no fire/car; fast deferred)" },
+        ev:{ nm:"NM Month {m} — {name}", yt:"Yom Teruah / NM — M7, D1", pass:"Passover — M1, D14 PM → 15th Nite", ulb:"Unleavened Bread — M1, D15–21", ff:"Firstfruits / Omer D1 — M1, D16", shav:"Pentecost / Shavuot (50th Day)", ps:"Pesach Sheni — M2, D14–21", sim:"Day of Simon — M2, D23", tr:"Tzom Revi'i — M4, D10", ta:"Tzom Asor b'Av — M5, D10", kh:"Korban HaEtzim — M5, D14", tg:"Tzom Gedaliah — M7, D3", aton:"Day of Atonement — M7, D10", tab:"Tabernacles — M7, D15–22", chan:"Chanukah — M9, D25 (8 Days)", tt:"Tzom Asarah b'Tevet — M10, D10", nic:"Day of Nicanor — M{m}, D13", pur:"Purim — M{m}, D14–15" }
+      },
+      es: {
+        dir:"ltr", title:"🌑 Calendario Masharah Yasharahla (2026–2034)", sub:"Crepúsculo 18° (o Depresión Mínima) • Inicio abajo / Fin arriba",
+        guideBtn:"Guía", mapBtn:"Mapa y 150+ Ciudades", printBtn:"Imprimir / PDF", exportBtn:"Exportar .ics",
+        c1:"Ciudad 1 (Principal)", c2:"Ciudad 2 (Comparar)", c3:"Ciudad 3 (Comparar)", none:"— Ninguna —", today:"Hoy",
+        grid:"Cuadrícula", glance:"Resumen Anual", times:"Mostrar Horas", sab:"Shabat", glanceNote:"Amarillo = +1 día",
+        obsCol:"Celebración", ruleCol:"Reglas / Ref.", legNm:"LN (Día 1)", legHigh:"ALTO", legFeast:"FIESTA", legHome:"Memorial", legSab:"Shabat",
+        noEv:"Sin convocaciones esta noche.", noMonthEv:"Sin fiestas este mes.", addPh:"Agregar nota...", addBtn:"+ Agregar", delBtn:"Borrar",
+        readBtn:"📜 Leer Versículos", hideBtn:"📜 Ocultar Versículos",
+        sederLbl:"📖 Seder Semanal #{n}: {r} — {h} ({p})",
+        sederSkip:"🕯️ Sin Seder semanal hoy (Día Santo / Semana de Fiesta / Luna Nueva)",
+        sabTitle:"Shabat Semanal (Vie Noche → Sáb Noche)", sabOver:"Shabat — Prevalece Fiesta/LN (Fuego y Auto OK)", sabTight:"Shabat — Estricto (Sin Fuego/Auto)",
+        mapTitle:"🌍 Buscador Mundial y Mapa con Zoom", mapHint:"Explora Continente → País → Estado → Ciudad (offline), busca o toca el mapa.",
+        searchPh:"Buscar ciudad o pueblo...", assign:"Asignar a:", guideTitle:"📖 Guía de Observancia",
+        guideHtml:"• <b>Día Ceremonial:</b> Inicia en <b>18° Crepúsculo Astronómico</b> previo a la conjunción (redondeado abajo :00) y termina la siguiente noche (arriba :00).<br>• <b>*Santa Convocación / Miqrá Qodesh:</b> Restricciones en <b>trabajo, escuela, compra/venta, impureza, relaciones sexuales, etc.</b><br>• <b>Sedarim Semanales:</b> Ciclo de 175 Sedarim (25–26 dic 2026 = Seder 136); se <b>omite</b> en Días Santos, Semanas de Fiesta y Lunas Nuevas; lectura <b>normal</b> en Pésaj Sheni.",
+        chips:{ conv:"🏛️ Convocación", fireOk:"🔥🚗 Fuego/Auto OK", noFire:"🚫 Sin Fuego/Auto", noWork:"🛑 Sin Trabajo/Escuela/Compra/Sexo", workOk:"💼 Trabajo OK", meals:"🍽️ Comidas", pFast:"⏳ Ayuno Parcial", fFast:"🚫🍽️ AYUNO TOTAL", inter:"✨ Día Intermedio" },
+        months:["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"], days:["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],
+        ov:{ nm:"* LN en Shabat: Banquete, fuego y auto prevalecen", high:"†† Día Alto en Shabat: Banquete prevalece", aton:"*** Expiación en Shabat: Ayuno total, sin fuego/auto", home:"** Memorial en Shabat: Prevalecen reglas de Shabat" },
+        ev:{ nm:"Luna Nueva Mes {m} — {name}", yt:"Yom Teruá / LN — M7, D1", pass:"Pascua — M1, D14 PM → Noche 15", ulb:"Panes sin Levadura — M1, D15–21", ff:"Primicias / Omer D1 — M1, D16", shav:"Pentecostés / Shavuot (Día 50)", ps:"Pésaj Sheni — M2, D14–21", sim:"Día de Simón — M2, D23", tr:"Ayuno 4º Mes — M4, D10", ta:"Ayuno Av 10 — M5, D10", kh:"Ofrenda Leña — M5, D14", tg:"Ayuno Guedalías — M7, D3", aton:"Expiación — M7, D10", tab:"Tabernáculos — M7, D15–22", chan:"Janucá — M9, D25 (8 Días)", tt:"Ayuno Tevet 10 — M10, D10", nic:"Día Nicanor — M{m}, D13", pur:"Purim — M{m}, D14–15" }
+      },
+      ceb: {
+        dir:"ltr", title:"🌑 Kalendaryo sa Masharah Yasharahla (2026–2034)", sub:"18° Kangitngit • Pagsugod gi-floor / Katapusan gi-ceil",
+        guideBtn:"Giya", mapBtn:"Mapa ug 150+ Siyudad", printBtn:"I-print / PDF", exportBtn:"I-export .ics",
+        c1:"Siyudad 1 (Panguna)", c2:"Siyudad 2 (Itandi)", c3:"Siyudad 3 (Itandi)", none:"— Wala —", today:"Karon",
+        grid:"Grilya", glance:"Tibuok Tuig", times:"Oras", sab:"Igpapahulay", glanceNote:"Dalag = +1 adlaw",
+        obsCol:"Pista", ruleCol:"Lagda / Teksto", legNm:"Bag-ong Bulan", legHigh:"TAAS", legFeast:"PISTA", legHome:"Handumanan", legSab:"Igpapahulay",
+        noEv:"Walay pista niining gabhiona.", noMonthEv:"Walay pista niining bulana.", addPh:"Nota...", addBtn:"+ Dugang", delBtn:"Papasa",
+        readBtn:"📜 Basaha Bersikulo", hideBtn:"📜 Tagoa",
+        sederLbl:"📖 Seder #{n}: {r} — {h} ({p})",
+        sederSkip:"🕯️ Walay regular nga Seder karon (Adlawng Balaan / Pista / Bag-ong Bulan)",
+        sabTitle:"Senemanang Igpapahulay", sabOver:"Igpapahulay — Napulihan sa Pista/LN (Kalayo/Sakyanan OK)", sabTight:"Igpapahulay — Estrikto (Walay Kalayo/Sakyanan)",
+        mapTitle:"🌍 Pangita sa Siyudad ug Mapa", mapHint:"Pilia Kontinente → Nasud → Probinsya → Siyudad, o i-zoom ang mapa.",
+        searchPh:"Pangitaa siyudad...", assign:"Ibutang sa:", guideTitle:"📖 Giya",
+        guideHtml:"• <b>*Balaang Katigoman / Miqra Qodesh:</b> Bawal ang <b>trabaho, eskwela, palit/baligya, kahugawan, sekso, uban pa.</b><br>• <b>Sedarim:</b> 175-Seder (Dis 25–26, 2026 = Seder 136); laktawan sa Adlawng Balaan, Semana sa Pista, ug Bag-ong Bulan; regular sa Pesach Sheni.",
+        chips:{ conv:"🏛️ Katigoman", fireOk:"🔥🚗 Kalayo/Sakyanan OK", noFire:"🚫 Walay Kalayo/Sakyanan", noWork:"🛑 Walay Trabaho/Eskwela/Palit/Sekso", workOk:"💼 Trabaho OK", meals:"🍽️ Pagkaon", pFast:"⏳ Dili Bug-os Puasa", fFast:"🚫🍽️ BUG-OS PUASA", inter:"✨ Tunga-tungang Adlaw" },
+        months:["Enero","Pebrero","Marso","Abril","Mayo","Hunyo","Hulyo","Agosto","Septiyembre","Oktubre","Nobyembre","Disyembre"], days:["Dom","Lun","Mar","Miy","Huw","Biy","Sab"],
+        ov:{ nm:"* LN sa Igpapahulay: Pista, kalayo ug sakyanan mag-una", high:"†† Taas nga Adlaw: Pista mag-una", aton:"*** Adlaw sa Pagtabon: Bug-os puasa, walay kalayo/sakyanan", home:"** Handumanan: Igpapahulay mag-una" },
+        ev:{ nm:"Bag-ong Bulan {m} — {name}", yt:"Yom Teruah — M7, D1", pass:"Paskuwa — M1, D14 PM", ulb:"Tinapay Walay Patubo — M1, D15–21", ff:"Unang Bunga — M1, D16", shav:"Pentekostes (50 Adlaw)", ps:"Pesach Sheni — M2, D14–21", sim:"Adlaw ni Simon — M2, D23", tr:"Puasa M4, D10", ta:"Puasa Av 10", kh:"Halad Kahoy — M5, D14", tg:"Puasa Gedaliah — M7, D3", aton:"Pagtabon-sa-Sala — M7, D10", tab:"Pista sa Payag — M7, D15–22", chan:"Chanukah — M9, D25", tt:"Puasa Tevet 10", nic:"Nicanor — M{m}, D13", pur:"Purim — M{m}, D14–15" }
+      },
+      fr: {
+        dir:"ltr", title:"🌑 Calendrier Masharah Yasharahla (2026–2034)", sub:"Crépuscule 18° (ou Dépression Minimale) • Début bas / Fin haut",
+        guideBtn:"Guide", mapBtn:"Carte & 150+ Villes", printBtn:"Imprimer / PDF", exportBtn:"Exporter .ics",
+        c1:"Ville 1 (Principale)", c2:"Ville 2 (Comparer)", c3:"Ville 3 (Comparer)", none:"— Aucune —", today:"Aujourd'hui",
+        grid:"Grille", glance:"Vue Annuelle", times:"Heures", sab:"Sabbats", glanceNote:"Jaune = +1 jour",
+        obsCol:"Célébration", ruleCol:"Règles / Réf.", legNm:"NL (J1)", legHigh:"HAUT", legFeast:"FÊTE", legHome:"Mémorial", legSab:"Sabbat",
+        noEv:"Aucune convocation ce soir.", noMonthEv:"Aucune fête ce mois.", addPh:"Note...", addBtn:"+ Ajouter", delBtn:"Suppr.",
+        readBtn:"📜 Lire Versets", hideBtn:"📜 Masquer",
+        sederLbl:"📖 Seder #{n} : {r} — {h} ({p})",
+        sederSkip:"🕯️ Pas de Seder hebdomadaire (Jour Saint / Semaine de Fête / Nouvelle Lune)",
+        sabTitle:"Sabbat Hebdomadaire", sabOver:"Sabbat — Remplacé par Fête/NL (Feu/Voiture OK)", sabTight:"Sabbat — Strict (Sans Feu/Voiture)",
+        mapTitle:"🌍 Recherche Mondiale & Carte Zoomable", mapHint:"Continent → Pays → État → Ville (hors ligne), recherche, GPS ou carte.",
+        searchPh:"Chercher une ville...", assign:"Assigner à :", guideTitle:"📖 Guide",
+        guideHtml:"• <b>*Sainte Convocation / Miqra Qodesh :</b> Restrictions sur <b>travail, école, achat/vente, impureté, relations intimes, etc.</b><br>• <b>Sedarim :</b> Cycle de 175 Sedarim (25–26 déc 2026 = Seder 136); <b>suspendu</b> aux Jours Saints, Semaines de Fête et Nouvelles Lunes; normal à Pessa'h Chéni.",
+        chips:{ conv:"🏛️ Convocation", fireOk:"🔥🚗 Feu/Voiture OK", noFire:"🚫 Sans Feu/Voiture", noWork:"🛑 Sans Travail/École/Achat/Sexe", workOk:"💼 Travail OK", meals:"🍽️ Repas", pFast:"⏳ Jeûne Partiel", fFast:"🚫🍽️ JEÛNE TOTAL", inter:"✨ Jour Intermédiaire" },
+        months:["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"], days:["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"],
+        ov:{ nm:"* NL le Sabbat : Festin, feu et voiture prévalent", high:"†† Jour Solennel : Festin prévaut", aton:"*** Expiation : Jeûne total, sans feu/voiture", home:"** Mémorial : Sabbat prévaut" },
+        ev:{ nm:"Nouvelle Lune {m} — {name}", yt:"Yom Terouah — M7, J1", pass:"Pâque — M1, J14 PM", ulb:"Pains sans Levain — M1, J15–21", ff:"Prémices — M1, J16", shav:"Pentecôte (50e Jour)", ps:"Pessa'h Chéni — M2, J14–21", sim:"Jour de Simon — M2, J23", tr:"Jeûne M4, J10", ta:"Jeûne Av 10", kh:"Offrande Bois — M5, J14", tg:"Jeûne Guedalia — M7, J3", aton:"Expiations — M7, J10", tab:"Tabernacles — M7, J15–22", chan:"Hanoukka — M9, J25", tt:"Jeûne Tévet 10", nic:"Nicanor — M{m}, J13", pur:"Pourim — M{m}, J14–15" }
+      },
+      he: {
+        dir:"rtl", title:"🌑 לוח משרה ישרהלה (2026–2034)", sub:"דמדומים 18° (או שפל מינימלי) • התחלה מטה / סיום מעלה",
+        guideBtn:"מדריך", mapBtn:"מפה ו-150+ ערים", printBtn:"הדפסה / PDF", exportBtn:"ייצוא .ics",
+        c1:"עיר 1 (ראשי)", c2:"עיר 2 (השוואה)", c3:"עיר 3 (השוואה)", none:"— ללא —", today:"היום",
+        grid:"לוח", glance:"מבט שנתי", times:"שעות", sab:"שבתות", glanceNote:"צהוב = +1 יום",
+        obsCol:"מועד", ruleCol:"הלכות / מקור", legNm:"ראש חודש", legHigh:"מקרא קודש", legFeast:"חג", legHome:"זיכרון", legSab:"שבת",
+        noEv:"אין מועדים בערב זה.", noMonthEv:"אין מועדים בחודש זה.", addPh:"הערה...", addBtn:"+ הוסף", delBtn:"מחק",
+        readBtn:"📜 קרא פסוקים", hideBtn:"📜 הסתר",
+        sederLbl:"📖 סדר #{n}: {r} — {h} ({p})",
+        sederSkip:"🕯️ אין סדר שבועי היום (מועד / חג / ראש חודש)",
+        sabTitle:"שבת בראשית", sabOver:"שבת — נדחה מפני חג/ר״ח (אש ורכב מותרים)", sabTight:"שבת — איסור מלא (ללא אש/רכב)",
+        mapTitle:"🌍 מאתר ערים ומפה", mapHint:"בחר יבשת ← מדינה ← אזור ← עיר או הקש על המפה.",
+        searchPh:"חפש עיר...", assign:"שייך אל:", guideTitle:"📖 מדריך",
+        guideHtml:"• <b>*מקרא קודש:</b> איסור <b>מלאכה, לימודים, מקח וממכר, טומאה, תשמיש וכו׳.</b><br>• <b>סדרים:</b> מחזור 175 סדרים (25–26 דצמ׳ 2026 = סדר 136); נדחה במועדים ובראש חודש; קריאה רגילה בפסח שני.",
+        chips:{ conv:"🏛️ מקרא קודש", fireOk:"🔥🚗 אש/רכב מותר", noFire:"🚫 ללא אש/רכב", noWork:"🛑 ללא מלאכה/לימודים/מקח/תשמיש", workOk:"💼 מלאכה מותרת", meals:"🍽️ סעודות", pFast:"⏳ צום חלקי", fFast:"🚫🍽️ צום מלא", inter:"✨ חול המועד" },
+        months:["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"], days:["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"],
+        ov:{ nm:"* ר״ח בשבת: סעודה, אש ורכב קודמים", high:"†† חג בשבת: סעודה קודמת", aton:"*** כיפור בשבת: צום מלא, ללא אש/רכב", home:"** זיכרון בשבת: הלכות שבת קודמות" },
+        ev:{ nm:"ראש חודש {m} — {name}", yt:"יום תרועה — ז׳ א׳", pass:"פסח — א׳ י״ד", ulb:"חג המצות — א׳ ט״ו–כ״א", ff:"ביכורים — א׳ ט״ז", shav:"שבועות (יום 50)", ps:"פסח שני — ב׳ י״ד–כ״א", sim:"יום שמעון — ב׳ כ״ג", tr:"צום ד׳ י׳", ta:"צום אב י׳", kh:"קרבן עצים — ה׳ י״ד", tg:"צום גדליה — ז׳ ג׳", aton:"כיפור — ז׳ י׳", tab:"סוכות — ז׳ ט״ו–כ״ב", chan:"חנוכה — ט׳ כ״ה", tt:"צום טבת י׳", nic:"ניקנור — {m} י״ג", pur:"פורים — {m} י״ד–ט״ו" }
+      }
+    };
+
+    // 4. 21 HUB CITIES + COMPACT 150+ CITY DIRECTORY
+    const BUILTIN_CITIES = [
+      { id:"san_cristobal", name:"San Cristóbal, Chis. (Mex)", lat:16.7370, lon:-92.6376, tz:"America/Mexico_City" },
+      { id:"houston", name:"Houston, TX (South)", lat:29.7604, lon:-95.3698, tz:"America/Chicago" },
+      { id:"seattle", name:"Seattle, WA (US West)", lat:47.6062, lon:-122.3321, tz:"America/Los_Angeles" },
+      { id:"los_angeles", name:"Los Angeles, CA (US West)", lat:34.0522, lon:-118.2437, tz:"America/Los_Angeles" },
+      { id:"phoenix", name:"Phoenix, AZ (No DST)", lat:33.4484, lon:-112.0740, tz:"America/Phoenix" },
+      { id:"denver", name:"Denver, CO (US Mtn)", lat:39.7392, lon:-104.9903, tz:"America/Denver" },
+      { id:"chicago", name:"Chicago, IL (Midwest)", lat:41.8781, lon:-87.6298, tz:"America/Chicago" },
+      { id:"detroit", name:"Detroit, MI (Midwest)", lat:42.3314, lon:-83.0458, tz:"America/Detroit" },
+      { id:"cleveland", name:"Cleveland, OH (Midwest)", lat:41.4993, lon:-81.6944, tz:"America/New_York" },
+      { id:"columbus", name:"Columbus, OH (Midwest)", lat:39.9612, lon:-82.9988, tz:"America/New_York" },
+      { id:"cincinnati", name:"Cincinnati, OH (Midwest)", lat:39.1031, lon:-84.5120, tz:"America/New_York" },
+      { id:"nyc", name:"New York, NY (US East)", lat:40.7128, lon:-74.0060, tz:"America/New_York" },
+      { id:"washington_dc", name:"Washington, DC (US East)", lat:38.9072, lon:-77.0369, tz:"America/New_York" },
+      { id:"atlanta", name:"Atlanta, GA (US East)", lat:33.7490, lon:-84.3880, tz:"America/New_York" },
+      { id:"san_juan", name:"San Juan, PR (No DST)", lat:18.4655, lon:-66.1057, tz:"America/Puerto_Rico" },
+      { id:"titanyen", name:"Titanyen, Haiti (No DST)", lat:18.6458, lon:-72.2975, tz:"Etc/GMT+5" },
+      { id:"santo_domingo", name:"Santo Domingo, DR (No DST)", lat:18.4861, lon:-69.9312, tz:"America/Santo_Domingo" },
+      { id:"birmingham", name:"Birmingham, UK (BST/GMT)", lat:52.4862, lon:-1.8904, tz:"Europe/London" },
+      { id:"cebu", name:"Cebu City, PH (No DST)", lat:10.3157, lon:123.8854, tz:"Asia/Manila" },
+      { id:"bangkok", name:"Thailand (No DST)", lat:13.7563, lon:100.5018, tz:"Asia/Bangkok" },
+      { id:"india", name:"India IST (No DST)", lat:28.6139, lon:77.2090, tz:"Asia/Kolkata" }
+    ];
+
+    // Compact encoding: "Cont|Country|State|City,lat,lon,tz;..."
+    const RAW_DIR = [
+      "North America|United States|Alabama|Birmingham AL,33.52,-86.81,America/Chicago;Montgomery AL,32.38,-86.31,America/Chicago",
+      "North America|United States|Alaska|Anchorage AK,61.22,-149.90,America/Anchorage",
+      "North America|United States|Arizona|Phoenix AZ,33.45,-112.07,America/Phoenix;Tucson AZ,32.22,-110.97,America/Phoenix",
+      "North America|United States|Arkansas|Little Rock AR,34.75,-92.29,America/Chicago",
+      "North America|United States|California|Los Angeles CA,34.05,-118.24,America/Los_Angeles;San Francisco CA,37.77,-122.42,America/Los_Angeles;San Diego CA,32.72,-117.16,America/Los_Angeles;Sacramento CA,38.58,-121.49,America/Los_Angeles",
+      "North America|United States|Colorado|Denver CO,39.74,-104.99,America/Denver",
+      "North America|United States|Connecticut|Hartford CT,41.77,-72.67,America/New_York",
+      "North America|United States|Delaware|Wilmington DE,39.74,-75.55,America/New_York",
+      "North America|United States|District of Columbia|Washington DC,38.91,-77.04,America/New_York",
+      "North America|United States|Florida|Miami FL,25.76,-80.19,America/New_York;Orlando FL,28.54,-81.38,America/New_York;Tampa FL,27.95,-82.46,America/New_York;Jacksonville FL,30.33,-81.66,America/New_York",
+      "North America|United States|Georgia|Atlanta GA,33.75,-84.39,America/New_York;Savannah GA,32.08,-81.09,America/New_York",
+      "North America|United States|Hawaii|Honolulu HI,21.31,-157.86,Pacific/Honolulu",
+      "North America|United States|Idaho|Boise ID,43.62,-116.20,America/Boise",
+      "North America|United States|Illinois|Chicago IL,41.88,-87.63,America/Chicago",
+      "North America|United States|Indiana|Indianapolis IN,39.77,-86.16,America/Indiana/Indianapolis",
+      "North America|United States|Iowa|Des Moines IA,41.59,-93.63,America/Chicago",
+      "North America|United States|Kansas|Wichita KS,37.69,-97.33,America/Chicago",
+      "North America|United States|Kentucky|Louisville KY,38.25,-85.76,America/Kentucky/Louisville",
+      "North America|United States|Louisiana|New Orleans LA,29.95,-90.07,America/Chicago",
+      "North America|United States|Maine|Portland ME,43.66,-70.26,America/New_York",
+      "North America|United States|Maryland|Baltimore MD,39.29,-76.61,America/New_York",
+      "North America|United States|Massachusetts|Boston MA,42.36,-71.06,America/New_York",
+      "North America|United States|Michigan|Detroit MI,42.33,-83.05,America/Detroit",
+      "North America|United States|Minnesota|Minneapolis MN,44.98,-93.27,America/Chicago",
+      "North America|United States|Mississippi|Jackson MS,32.30,-90.18,America/Chicago",
+      "North America|United States|Missouri|St. Louis MO,38.63,-90.20,America/Chicago;Kansas City MO,39.10,-94.58,America/Chicago",
+      "North America|United States|Montana|Billings MT,45.78,-108.50,America/Denver",
+      "North America|United States|Nebraska|Omaha NE,41.26,-95.93,America/Chicago",
+      "North America|United States|Nevada|Las Vegas NV,36.17,-115.14,America/Los_Angeles",
+      "North America|United States|New Hampshire|Manchester NH,43.00,-71.45,America/New_York",
+      "North America|United States|New Jersey|Newark NJ,40.74,-74.17,America/New_York",
+      "North America|United States|New Mexico|Albuquerque NM,35.08,-106.65,America/Denver",
+      "North America|United States|New York|New York NY,40.71,-74.01,America/New_York;Buffalo NY,42.89,-78.88,America/New_York",
+      "North America|United States|North Carolina|Charlotte NC,35.23,-80.84,America/New_York;Raleigh NC,35.78,-78.64,America/New_York",
+      "North America|United States|North Dakota|Fargo ND,46.88,-96.79,America/Chicago",
+      "North America|United States|Ohio|Cleveland OH,41.50,-81.69,America/New_York;Columbus OH,39.96,-83.00,America/New_York;Cincinnati OH,39.10,-84.51,America/New_York",
+      "North America|United States|Oklahoma|Oklahoma City OK,35.47,-97.52,America/Chicago",
+      "North America|United States|Oregon|Portland OR,45.52,-122.68,America/Los_Angeles",
+      "North America|United States|Pennsylvania|Philadelphia PA,39.95,-75.17,America/New_York;Pittsburgh PA,40.44,-80.00,America/New_York",
+      "North America|United States|Puerto Rico|San Juan PR,18.47,-66.11,America/Puerto_Rico",
+      "North America|United States|Rhode Island|Providence RI,41.82,-71.41,America/New_York",
+      "North America|United States|South Carolina|Charleston SC,32.78,-79.93,America/New_York",
+      "North America|United States|South Dakota|Sioux Falls SD,43.55,-96.73,America/Chicago",
+      "North America|United States|Tennessee|Memphis TN,35.15,-90.05,America/Chicago;Nashville TN,36.16,-86.78,America/Chicago",
+      "North America|United States|Texas|Houston TX,29.76,-95.37,America/Chicago;Dallas TX,32.78,-96.80,America/Chicago;Austin TX,30.27,-97.74,America/Chicago;San Antonio TX,29.42,-98.49,America/Chicago;El Paso TX,31.76,-106.49,America/Denver",
+      "North America|United States|Utah|Salt Lake City UT,40.76,-111.89,America/Denver",
+      "North America|United States|Vermont|Burlington VT,44.48,-73.21,America/New_York",
+      "North America|United States|Virginia|Richmond VA,37.54,-77.44,America/New_York",
+      "North America|United States|Washington|Seattle WA,47.61,-122.33,America/Los_Angeles",
+      "North America|United States|West Virginia|Charleston WV,38.35,-81.63,America/New_York",
+      "North America|United States|Wisconsin|Milwaukee WI,43.04,-87.91,America/Chicago",
+      "North America|United States|Wyoming|Cheyenne WY,41.14,-104.82,America/Denver",
+      "North America|Mexico|Chiapas|San Cristóbal Chis.,16.74,-92.64,America/Mexico_City;Tuxtla Gutiérrez,16.75,-93.12,America/Mexico_City",
+      "North America|Mexico|CDMX / Central|Mexico City,19.43,-99.13,America/Mexico_City;Puebla,19.04,-98.21,America/Mexico_City",
+      "North America|Mexico|Jalisco / North|Guadalajara,20.66,-103.35,America/Mexico_City;Monterrey,25.69,-100.32,America/Monterrey;Tijuana,32.51,-117.04,America/Tijuana",
+      "North America|Mexico|South / Peninsula|Mérida,20.97,-89.59,America/Merida;Cancún,21.16,-86.85,America/Cancun;Oaxaca,17.07,-96.73,America/Mexico_City",
+      "North America|Canada|Ontario / Quebec|Toronto ON,43.65,-79.38,America/Toronto;Ottawa ON,45.42,-75.70,America/Toronto;Montreal QC,45.50,-73.57,America/Toronto",
+      "North America|Canada|West / Prairies|Vancouver BC,49.28,-123.12,America/Vancouver;Calgary AB,51.04,-114.07,America/Edmonton;Winnipeg MB,49.90,-97.14,America/Winnipeg",
+      "North America|Caribbean & Central|Haiti / DR / PR|Titanyen Haiti,18.65,-72.30,Etc/GMT+5;Santo Domingo DR,18.49,-69.93,America/Santo_Domingo;San Juan PR,18.47,-66.11,America/Puerto_Rico",
+      "North America|Caribbean & Central|Islands & Central|Kingston JM,17.97,-76.79,America/Jamaica;Nassau BS,25.04,-77.35,America/Nassau;Port of Spain TT,10.65,-61.50,America/Port_of_Spain;Guatemala City,14.63,-90.51,America/Guatemala;San José CR,9.93,-84.09,America/Costa_Rica;Panama City,8.98,-79.52,America/Panama",
+      "South America|Colombia|Andes|Bogotá,4.71,-74.07,America/Bogota;Medellín,6.24,-75.58,America/Bogota",
+      "South America|Brazil|Southeast / Capital|São Paulo,-23.55,-46.63,America/Sao_Paulo;Rio de Janeiro,-22.91,-43.17,America/Sao_Paulo;Brasília,-15.80,-47.89,America/Sao_Paulo",
+      "South America|Argentina|Buenos Aires|Buenos Aires,-34.60,-58.38,America/Argentina/Buenos_Aires",
+      "South America|Chile / Peru / Ecuador|Pacific|Santiago,-33.45,-70.67,America/Santiago;Lima,-12.05,-77.04,America/Lima;Quito,-0.18,-78.47,America/Guayaquil",
+      "South America|Venezuela / Uruguay|Coast|Caracas,10.48,-66.90,America/Caracas;Montevideo,-34.90,-56.16,America/Montevideo",
+      "Europe|United Kingdom|England / Scotland|Birmingham UK,52.49,-1.89,Europe/London;London UK,51.51,-0.13,Europe/London;Manchester UK,53.48,-2.24,Europe/London;Edinburgh UK,55.95,-3.19,Europe/London",
+      "Europe|France|Main|Paris,48.86,2.35,Europe/Paris;Lyon,45.76,4.84,Europe/Paris;Marseille,43.30,5.37,Europe/Paris",
+      "Europe|Spain / Portugal|Iberia|Madrid,40.42,-3.70,Europe/Madrid;Barcelona,41.39,2.17,Europe/Madrid;Lisbon,38.72,-9.14,Europe/Lisbon",
+      "Europe|Germany / Central|Major|Berlin,52.52,13.41,Europe/Berlin;Munich,48.14,11.58,Europe/Berlin;Amsterdam,52.37,4.90,Europe/Amsterdam;Brussels,50.85,4.35,Europe/Brussels;Zurich,47.38,8.54,Europe/Zurich",
+      "Europe|Italy / Greece / North|Major|Rome,41.90,12.50,Europe/Rome;Athens,37.98,23.73,Europe/Athens;Warsaw,52.23,21.01,Europe/Warsaw;Stockholm,59.33,18.07,Europe/Stockholm",
+      "Africa|West Africa|Nigeria / Ghana|Lagos,6.52,3.38,Africa/Lagos;Abuja,9.08,7.40,Africa/Lagos;Accra,5.60,-0.19,Africa/Accra",
+      "Africa|South Africa|Major|Johannesburg,-26.20,28.05,Africa/Johannesburg;Cape Town,-33.92,18.42,Africa/Johannesburg;Durban,-29.86,31.02,Africa/Johannesburg",
+      "Africa|East / Central / North|Major|Nairobi,-1.29,36.82,Africa/Nairobi;Addis Ababa,9.03,38.75,Africa/Addis_Ababa;Cairo,30.04,31.24,Africa/Cairo;Casablanca,33.57,-7.59,Africa/Casablanca;Kinshasa,-4.44,15.27,Africa/Kinshasa;Lusaka,-15.39,28.32,Africa/Lusaka",
+      "Asia & Middle East|Philippines|Major|Cebu City PH,10.32,123.89,Asia/Manila;Manila PH,14.60,120.98,Asia/Manila;Davao PH,7.19,125.46,Asia/Manila;Iloilo PH,10.72,122.56,Asia/Manila",
+      "Asia & Middle East|India|Major|New Delhi IN,28.61,77.21,Asia/Kolkata;Mumbai IN,19.08,72.88,Asia/Kolkata;Bengaluru IN,12.97,77.59,Asia/Kolkata;Chennai IN,13.08,80.27,Asia/Kolkata;Kolkata IN,22.57,88.36,Asia/Kolkata",
+      "Asia & Middle East|Israel / Middle East|Major|Jerusalem,31.77,35.21,Asia/Jerusalem;Tel Aviv,32.09,34.78,Asia/Jerusalem;Dubai,25.20,55.27,Asia/Dubai;Riyadh,24.71,46.68,Asia/Riyadh;Istanbul,41.01,28.98,Europe/Istanbul",
+      "Asia & Middle East|East & SE Asia|Major|Bangkok TH,13.76,100.50,Asia/Bangkok;Singapore,1.35,103.82,Asia/Singapore;Kuala Lumpur,3.14,101.69,Asia/Kuala_Lumpur;Jakarta,-6.21,106.85,Asia/Jakarta;Tokyo,35.68,139.65,Asia/Tokyo;Seoul,37.57,126.98,Asia/Seoul",
+      "Oceania|Australia / NZ|Major|Sydney,-33.87,151.21,Australia/Sydney;Melbourne,-37.81,144.96,Australia/Melbourne;Brisbane,-27.47,153.03,Australia/Brisbane;Perth,-31.95,115.86,Australia/Perth;Auckland,-36.85,174.76,Pacific/Auckland"
+    ];
+
+    const DIRECTORY = {};
+    RAW_DIR.forEach(row => {
+      const [cont, ctry, st, items] = row.split("|");
+      DIRECTORY[cont] ??= {}; DIRECTORY[cont][ctry] ??= {};
+      DIRECTORY[cont][ctry][st] = items.split(";").map(s => { const [n,la,lo,tz] = s.split(","); return [n, +la, +lo, tz]; });
+    });
+
+    const ABIB_ANCHORS = [
+      {hebYear:5786,approxMs:Date.UTC(2026,2,19)},{hebYear:5787,approxMs:Date.UTC(2027,3,6)},{hebYear:5788,approxMs:Date.UTC(2028,2,26)},
+      {hebYear:5789,approxMs:Date.UTC(2029,2,15)},{hebYear:5790,approxMs:Date.UTC(2030,3,3)},{hebYear:5791,approxMs:Date.UTC(2031,2,23)},
+      {hebYear:5792,approxMs:Date.UTC(2032,2,11)},{hebYear:5793,approxMs:Date.UTC(2033,2,31)},{hebYear:5794,approxMs:Date.UTC(2034,2,20)},{hebYear:5795,approxMs:Date.UTC(2035,3,8)}
+    ];
+    const MONTH_NAMES = { 1:"Abib / Nisan",2:"Ziv / Iyar",3:"Sivan",4:"Tammuz",5:"Av",6:"Elul",7:"Ethanim / Tishrei",8:"Bul / Cheshvan",9:"Kislev",10:"Tevet",11:"Shevat",12:"Adar",13:"Adar II" };
+    const MIN_YEAR = 2026, MAX_YEAR = 2034;
+    const KEYS = { c1:"yc_c1", c2:"yc_c2", c3:"yc_c3", grid:"yc_grid", glance:"yc_glance", times:"yc_times", sab:"yc_sab", notes:"yc_notes", lang:"yc_lang", custom:"yc_custom_cities" };
+    const safeGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+    const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    const getAllCities = () => { try { return [...BUILTIN_CITIES, ...JSON.parse(safeGet(KEYS.custom, "[]"))]; } catch { return BUILTIN_CITIES; } };
+    const saveCustomCity = c => { let ex = []; try { ex = JSON.parse(safeGet(KEYS.custom, "[]")); } catch {} ex = ex.filter(x => x.id !== c.id); ex.push(c); safeSet(KEYS.custom, JSON.stringify(ex)); };
+
+    const fmtKeyInTz = (date, tz) => { const p = new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date); const g=t=>p.find(x=>x.type===t).value; return `${g("year")}-${g("month")}-${g("day")}`; };
+    const fmtTimeInTz = (date, tz) => new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit",hour12:true}).format(date);
+    const addDaysToKey = (key, days) => { const [y,m,d]=key.split("-").map(Number); const dt=new Date(Date.UTC(y,m-1,d+days,12)); return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`; };
+    const getDowFromKey = key => { const [y,m,d]=key.split("-").map(Number); return new Date(Date.UTC(y,m-1,d,12)).getUTCDay(); };
+    const fmtShortDate = (key, lang) => { const [y,m,d]=key.split("-").map(Number); return `${I18N[lang].days[getDowFromKey(key)]} ${I18N[lang].months[m-1].slice(0,3)} ${d}`; };
+    const floorMin = d => new Date(Math.floor(d.getTime()/60000)*60000);
+    const ceilMin  = d => new Date(Math.ceil(d.getTime()/60000)*60000);
+
+    let currentLang = safeGet(KEYS.lang, "en"); if (!I18N[currentLang]) currentLang = "en";
+    const now = new Date();
+    let currentYear = Math.min(Math.max(now.getFullYear(), MIN_YEAR), MAX_YEAR);
+    let currentMonth = now.getMonth();
+    let selectedKey = fmtKeyInTz(now, BUILTIN_CITIES[0].tz);
+
+    function getNightBoundaryAfterNoon(obs, noonDate) {
+      const tw = Astronomy.SearchAltitude(Astronomy.Body.Sun, obs, -1, noonDate, 0.9, -18);
+      if (tw) return { raw: tw.date, isNadir: false };
+      return { raw: Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 12, noonDate).time.date, isNadir: true };
+    }
+
+    function getCeremonialDayForConjunction(city, nmDate) {
+      const obs = new Astronomy.Observer(city.lat, city.lon, 0);
+      const noon0 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, new Date(nmDate.getTime()-36*3600000)).time.date;
+      const noon1 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, new Date(noon0.getTime()+18*3600000)).time.date;
+      const noon2 = Astronomy.SearchHourAngle(Astronomy.Body.Sun, obs, 0, new Date(noon1.getTime()+18*3600000)).time.date;
+      const b0 = getNightBoundaryAfterNoon(obs, noon0), b1 = getNightBoundaryAfterNoon(obs, noon1), b2 = getNightBoundaryAfterNoon(obs, noon2);
+      const use1 = b1.raw <= nmDate;
+      const start = floorMin(use1 ? b1.raw : b0.raw), end = ceilMin(use1 ? b2.raw : b1.raw);
+      return { dateKey:fmtKeyInTz(start,city.tz), start, end, isNadir:use1?(b1.isNadir||b2.isNadir):(b0.isNadir||b1.isNadir), startStr:fmtTimeInTz(start,city.tz), endStr:fmtTimeInTz(end,city.tz) };
+    }
+
+    let ALL_CONJUNCTIONS = null;
+    function getAllConjunctions() {
+      if (ALL_CONJUNCTIONS) return ALL_CONJUNCTIONS;
+      if (typeof Astronomy === "undefined") return [];
+      const list = []; let cur = new Date(Date.UTC(2025,11,1)), limit = new Date(Date.UTC(2035,4,15));
+      while (cur < limit) { const nm = Astronomy.SearchMoonPhase(0, cur, 40); if (!nm) break; list.push(nm.date); cur = new Date(nm.date.getTime()+10*86400000); }
+      return (ALL_CONJUNCTIONS = list);
+    }
+
+    const CITY_CACHE = {};
+    function getCityCalendar(city, lang) {
+      const cKey = `${city.id}|${lang}`;
+      if (CITY_CACHE[cKey]) return CITY_CACHE[cKey];
+      const conjs = getAllConjunctions();
+      if (!conjs.length) return { events:{}, glance:[], hebDayMap:{}, sabbathSederMap:{}, exactDayWindow:()=>"" };
+
+      const L = I18N[lang], C = L.chips;
+      const tr = (k, v={}) => { let s = L.ev[k]||k; Object.entries(v).forEach(([a,b])=>{s=s.replace(`{${a}}`,b);}); return s; };
+
+      const abibIdx = ABIB_ANCHORS.map(a => {
+        let bi=0, bd=Infinity; conjs.forEach((d,i)=>{const df=Math.abs(d.getTime()-a.approxMs); if(df<bd){bd=df;bi=i;}});
+        return {hebYear:a.hebYear, idx:bi};
+      });
+
+      const monthsList = [];
+      for (let i=0; i<abibIdx.length-1; i++) {
+        const si=abibIdx[i].idx, ei=abibIdx[i+1].idx, len=ei-si, hy=abibIdx[i].hebYear;
+        for (let m=0; m<len; m++) {
+          const mNum=m+1, mLabel=(len===13&&mNum===12)?"Adar I":MONTH_NAMES[mNum], nmDate=conjs[si+m];
+          monthsList.push({ hebYear:hy, mNum, isLeapYear:(len===13), mLabel, nmDate, ...getCeremonialDayForConjunction(city, nmDate) });
+        }
+      }
+
+      const hebDayMap = {};
+      for (let i=0; i<monthsList.length-1; i++) {
+        const mo=monthsList[i], nk=monthsList[i+1].dateKey; let ck=mo.dateKey, dn=1;
+        while (ck<nk && dn<=30) { hebDayMap[ck]={mNum:mo.mNum,mLabel:mo.mLabel,dNum:dn}; ck=addDaysToKey(ck,1); dn++; }
+      }
+
+      const events = {}, glance = [];
+      const push = (k, ev) => { (events[k] ??= []).push(ev); };
+      const obs = new Astronomy.Observer(city.lat, city.lon, 0);
+
+      const exactDayWindow = dateKey => {
+        const [y,m,d] = dateKey.split("-").map(Number);
+        const ss = new Date(Date.UTC(y,m-1,d,12)-(city.lon/15+6)*3600000);
+        const n1 = Astronomy.SearchHourAngle(Astronomy.Body.Sun,obs,0,ss).time.date, b1 = getNightBoundaryAfterNoon(obs,n1);
+        const n2 = Astronomy.SearchHourAngle(Astronomy.Body.Sun,obs,0,new Date(n1.getTime()+18*3600000)).time.date, b2 = getNightBoundaryAfterNoon(obs,n2);
+        const s=floorMin(b1.raw), e=ceilMin(b2.raw), nad=b1.isNadir||b2.isNadir;
+        return { startStr:fmtTimeInTz(s,city.tz), isNadir:nad, window:`${fmtTimeInTz(s,city.tz)} → ${fmtTimeInTz(e,city.tz)}${nad?" *Nadir":""}` };
+      };
+
+      const checkOv = (dk, type, ovKind) => {
+        if (getDowFromKey(dk) !== 5) return {note:"",mode:""};
+        if (ovKind === "aton") return {note:L.ov.aton, mode:"tight"};
+        if (type === "nm") return {note:L.ov.nm, mode:"override"};
+        if (type === "high") return {note:L.ov.high, mode:"override"};
+        if (type === "home") return {note:L.ov.home, mode:"tight"};
+        return {note:"",mode:""};
+      };
+
+      const addObs = (id, type, vKey, title, ref, ruleSummary, chipsFn, startKey, endKey=null, customWin=null, ovKind="", skipSeder=false) => {
+        const wInfo = customWin || exactDayWindow(startKey);
+        const winStr = typeof wInfo==="string" ? wInfo : wInfo.window;
+        const sTime = typeof wInfo==="string" ? wInfo : `${wInfo.startStr}${wInfo.isNadir?"*":""}`;
+        let ovNote = "";
+        if (!endKey) ovNote = checkOv(startKey,type,ovKind).note;
+        else { let c=startKey; while(c<=endKey){const o=checkOv(c,type,ovKind); if(o.note){ovNote=o.note;break;} c=addDaysToKey(c,1);} }
+        glance.push({ id, type, title, ref, rules:ruleSummary, startKey, endKey, startTime:sTime, window:winStr, ovNote });
+
+        if (!endKey) {
+          const ov = checkOv(startKey,type,ovKind);
+          push(startKey, { type, vKey, title, ref, chips:chipsFn(1,1), window:winStr, ovNote:ov.note, ovMode:ov.mode, skipSeder });
+        } else {
+          let cur=startKey, idx=1; const tot = Math.round((new Date(endKey)-new Date(startKey))/86400000)+1;
+          while (cur <= endKey) {
+            const ov = checkOv(cur,type,ovKind);
+            push(cur, { type, vKey, ref, window:exactDayWindow(cur).window, chips:chipsFn(idx,tot), ovNote:ov.note, ovMode:ov.mode, skipSeder, title:`${title} (${idx===1?"D1":idx===tot?"End":`D${idx}`})` });
+            cur = addDaysToKey(cur, 1); idx++;
+          }
+        }
+      };
+
+      monthsList.forEach(mo => {
+        const dots = "●".repeat(mo.mNum), pfx = `${mo.hebYear}-M${mo.mNum}`;
+        const mWin = { startStr:mo.startStr, isNadir:mo.isNadir, window:`${mo.startStr} → ${mo.endStr}${mo.isNadir?" *Nadir":""}` };
+        const nmC = () => [[C.fireOk,"ok"],[C.noWork,"stop"],[C.meals,"ok"]];
+        const convC = () => [[C.conv,"gold"],[C.fireOk,"ok"],[C.noWork,"stop"],[C.meals,"ok"]];
+        const homeC = f => [[C.fireOk,"ok"],[C.workOk,"ok"], f==="full"?[C.fFast,"stop"]:f==="part"?[C.pFast,"gold"]:[C.meals,"ok"]];
+
+        if (mo.mNum === 7) addObs(`${pfx}-NM`,"high","yt",`${tr("yt")} (${dots})`,"Lev 23:24",`${C.conv} • ${C.fireOk} • ${C.noWork}`,convC,mo.dateKey,null,mWin,"",true);
+        else addObs(`${pfx}-NM`,"nm","nm",`${tr("nm",{m:mo.mNum,name:mo.mLabel})} (${dots})`,mo.mNum===1?"Ex 12:2":"Num 28:11",`${C.fireOk} • ${C.noWork} • ${C.meals}`,nmC,mo.dateKey,null,mWin,"",true);
+
+        if (mo.mNum === 1) {
+          const d14=addDaysToKey(mo.dateKey,14), d16=addDaysToKey(mo.dateKey,15);
+          addObs(`${pfx}-PASS`,"high","pass",tr("pass"),"Ex 12:15–18; Lev 23:5",`${C.fireOk} • ${C.noWork} • ${C.meals}`,()=>[[C.fireOk,"ok"],[C.noWork,"stop"],[C.meals,"ok"]],d14,null,"Afternoon PM","",true);
+          addObs(`${pfx}-ULB`,"high","ulb",tr("ulb"),"Ex 12:15–20; Lev 23:6–8",`${C.conv} & ${C.noWork}: D1 & D7`,(i,t)=>(i===1||i>=t-1)?convC():[[C.inter,""],[C.fireOk,"ok"],[C.workOk,"ok"],[C.meals,"ok"]],d14,addDaysToKey(d14,7),mWin,"",true);
+          addObs(`${pfx}-FF`,"feast","ff",tr("ff"),"Lev 23:9–14",`50-Day Count • ${C.workOk}`,()=>[[C.fireOk,"ok"],[C.workOk,"ok"],[C.meals,"ok"]],d16,null,null,"",true);
+          addObs(`${pfx}-SHAV`,"high","shav",tr("shav"),"Lev 23:15–21",`${C.conv} • ${C.fireOk} • ${C.noWork}`,convC,addDaysToKey(d16,49),null,null,"",true);
+        }
+        if (mo.mNum === 2) {
+          const d14 = addDaysToKey(mo.dateKey, 14);
+          // Pesach Sheni: normal Sabbath readings (skipSeder = false)
+          addObs(`${pfx}-PS`,"feast","ps",tr("ps"),"Num 9:10–11; 2 Chr 30:15–21",`2nd Passover • ${C.fireOk}`,(i,t)=>(i===1||i>=t-1)?[[C.fireOk,"ok"],[C.noWork,"stop"],[C.meals,"ok"]]:[[C.inter,""],[C.fireOk,"ok"],[C.workOk,"ok"],[C.meals,"ok"]],d14,addDaysToKey(d14,7),null,"",false);
+          addObs(`${pfx}-SIM`,"home","sim",tr("sim"),"1 Macc 13:50–53",`${C.fireOk} • ${C.workOk}`,()=>homeC(),addDaysToKey(mo.dateKey,22),null,null,"",false);
+        }
+        if (mo.mNum === 4) addObs(`${pfx}-TR`,"home","tr",tr("tr"),"Jer 39:2; Zech 8:19",`${C.pFast} • ${C.workOk}`,()=>homeC("part"),addDaysToKey(mo.dateKey,9),null,null,"",false);
+        if (mo.mNum === 5) {
+          addObs(`${pfx}-TA`,"home","ta",tr("ta"),"Jer 52:12–14",`${C.fFast} • ${C.workOk}`,()=>homeC("full"),addDaysToKey(mo.dateKey,9),null,null,"",false);
+          addObs(`${pfx}-KH`,"home","kh",tr("kh"),"Neh 10:34; 13:30; Lev 6:8–13",`${C.fireOk} • ${C.workOk}`,()=>homeC(),addDaysToKey(mo.dateKey,13),null,null,"",false);
+        }
+        if (mo.mNum === 7) {
+          addObs(`${pfx}-TG`,"home","tg",tr("tg"),"Zech 8:19; Jer 41:1–3",`${C.pFast} • ${C.workOk}`,()=>homeC("part"),addDaysToKey(mo.dateKey,2),null,null,"",false);
+          addObs(`${pfx}-ATON`,"high","aton",tr("aton"),"Lev 23:26–32",`${C.conv} • ${C.noFire} • ${C.noWork} • ${C.fFast}`,()=>[[C.conv,"gold"],[C.noFire,"stop"],[C.noWork,"stop"],[C.fFast,"stop"]],addDaysToKey(mo.dateKey,9),null,null,"aton",true);
+          const d15=addDaysToKey(mo.dateKey,14);
+          addObs(`${pfx}-TAB`,"high","tab",tr("tab"),"Lev 23:33–36",`${C.conv} & ${C.noWork}: D1 & D8`,(i,t)=>(i===1||i>=t-1)?convC():[[C.inter,""],[C.fireOk,"ok"],[C.workOk,"ok"],[C.meals,"ok"]],d15,addDaysToKey(d15,8),null,"",true);
+        }
+        if (mo.mNum === 9) { const d25=addDaysToKey(mo.dateKey,24); addObs(`${pfx}-CHAN`,"home","chan",tr("chan"),"Jn 10:20; 2 Macc 1:18; 1 Macc 4:52–61",`${C.fireOk} • ${C.workOk}`,()=>homeC(),d25,addDaysToKey(d25,8),null,"",false); }
+        if (mo.mNum === 10) addObs(`${pfx}-TT`,"home","tt",tr("tt"),"Zech 8:19; Ezek 24:1–2",`${C.pFast} • ${C.workOk}`,()=>homeC("part"),addDaysToKey(mo.dateKey,9),null,null,"",false);
+        if ((mo.isLeapYear&&mo.mNum===13)||(!mo.isLeapYear&&mo.mNum===12)) {
+          addObs(`${pfx}-NIC`,"home","nic",tr("nic",{m:mo.mNum}),"2 Macc 15:36",`${C.fireOk} • ${C.workOk}`,()=>homeC(),addDaysToKey(mo.dateKey,12),null,null,"",false);
+          const d14=addDaysToKey(mo.dateKey,13);
+          addObs(`${pfx}-PUR`,"home","pur",tr("pur",{m:mo.mNum}),"Esth 9:21–22; 2 Macc 15:36",`${C.fireOk} • ${C.workOk}`,()=>homeC(),d14,addDaysToKey(d14,2),null,"",false);
+        }
+      });
+
+      // Weekly Sabbath 175-Seder schedule anchored at 2026-12-25 = Seder 136 (index 135)
+      const sabbathSederMap = {};
+      const ANCHOR_FRI = "2026-12-25", ANCHOR_IDX = 135;
+      const isSkippedFri = fk => (events[fk] || []).some(e => e.skipSeder);
+
+      let fIdx = ANCHOR_IDX, fk = ANCHOR_FRI;
+      while (fk <= "2034-12-31") {
+        if (isSkippedFri(fk)) sabbathSederMap[fk] = { skipped: true };
+        else { sabbathSederMap[fk] = { skipped: false, seder: SEDARIM_175[fIdx] }; fIdx = (fIdx + 1) % 175; }
+        fk = addDaysToKey(fk, 7);
+      }
+      let bIdx = ANCHOR_IDX, bk = addDaysToKey(ANCHOR_FRI, -7);
+      while (bk >= "2026-01-01") {
+        if (isSkippedFri(bk)) sabbathSederMap[bk] = { skipped: true };
+        else { bIdx = (bIdx - 1 + 175) % 175; sabbathSederMap[bk] = { skipped: false, seder: SEDARIM_175[bIdx] }; }
+        bk = addDaysToKey(bk, -7);
+      }
+
+      return (CITY_CACHE[cKey] = { events, glance, hebDayMap, sabbathSederMap, exactDayWindow:k=>exactDayWindow(k).window });
+    }
+
+    // Elements & state
+    const langSel = document.getElementById("langSelect");
+    const city1Sel = document.getElementById("city1"), city2Sel = document.getElementById("city2"), city3Sel = document.getElementById("city3");
+    const monthSelect = document.getElementById("monthSelect"), yearSelect = document.getElementById("yearSelect");
+    const gridToggle = document.getElementById("gridToggle"), glanceToggle = document.getElementById("glanceToggle");
+    const timesToggle = document.getElementById("timesToggle"), sabToggle = document.getElementById("sabToggle");
+    const grid = document.getElementById("calendarGrid");
+
+    function refreshCityDropdowns() {
+      const all = getAllCities();
+      const fill = (sel, incNone, cur) => {
+        sel.innerHTML = "";
+        if (incNone) { const n=document.createElement("option"); n.value=""; n.textContent=I18N[currentLang].none; sel.appendChild(n); }
+        all.forEach(c => { const o=document.createElement("option"); o.value=c.id; o.textContent=c.name; sel.appendChild(o); });
+        sel.value = all.some(c=>c.id===cur) ? cur : (incNone ? "" : all[0].id);
+      };
+      fill(city1Sel,false,safeGet(KEYS.c1,"san_cristobal")); fill(city2Sel,true,safeGet(KEYS.c2,"")); fill(city3Sel,true,safeGet(KEYS.c3,""));
+    }
+
+    langSel.value = currentLang; refreshCityDropdowns();
+    gridToggle.checked = safeGet(KEYS.grid,"1")!=="0"; glanceToggle.checked = safeGet(KEYS.glance,"1")!=="0";
+    timesToggle.checked = safeGet(KEYS.times,"1")!=="0"; sabToggle.checked = safeGet(KEYS.sab,"1")!=="0";
+    for (let y=MIN_YEAR; y<=MAX_YEAR; y++) { const o=document.createElement("option"); o.value=y; o.textContent=y; yearSelect.appendChild(o); }
+
+    function applyTranslations() {
+      const L = I18N[currentLang]; document.documentElement.dir = L.dir;
+      ["appTitle","appSub","guideBtnLbl","mapBtnLbl","printBtnLbl","exportBtnLbl","guideTitle","glanceNote","legNm","legHigh","legFeast","legHome","legSab"].forEach((id,i)=>{
+        const keys=["title","sub","guideBtn","mapBtn","printBtn","exportBtn","guideTitle","glanceNote","legNm","legHigh","legFeast","legHome","legSab"];
+        document.getElementById(id).textContent = L[keys[i]];
+      });
+      document.getElementById("guideBody").innerHTML = L.guideHtml;
+      document.getElementById("lblCity1").textContent=L.c1; document.getElementById("lblCity2").textContent=L.c2; document.getElementById("lblCity3").textContent=L.c3;
+      document.getElementById("todayBtn").textContent=L.today; document.getElementById("lblGrid").textContent=L.grid;
+      document.getElementById("lblGlance").textContent=L.glance; document.getElementById("lblTimes").textContent=L.times; document.getElementById("lblSab").textContent=L.sab;
+      document.getElementById("newEventInput").placeholder=L.addPh; document.getElementById("addEventBtn").textContent=L.addBtn;
+      document.getElementById("mapModalTitle").textContent=L.mapTitle; document.getElementById("mapHint").textContent=L.mapHint;
+      document.getElementById("citySearchInput").placeholder=L.searchPh; document.getElementById("populateLbl").textContent=L.assign;
+      monthSelect.innerHTML=""; L.months.forEach((m,i)=>{const o=document.createElement("option");o.value=i;o.textContent=m;monthSelect.appendChild(o);});
+      refreshCityDropdowns();
+    }
+
+    const getSelectedCities = () => { const all=getAllCities(); return [...new Set([city1Sel.value,city2Sel.value,city3Sel.value].filter(Boolean))].map(id=>all.find(c=>c.id===id)).filter(Boolean); };
+    const loadNotes = () => { try { return JSON.parse(localStorage.getItem(KEYS.notes)||"{}"); } catch { return {}; } };
+    const saveNotes = d => { try { localStorage.setItem(KEYS.notes, JSON.stringify(d)); } catch {} };
+
+    function getDayItems(key, cal, dt) {
+      const L = I18N[currentLang], C = L.chips;
+      const base = [...(cal.events[key] || [])];
+      if (sabToggle.checked && dt.getDay() === 5) {
+        const hasOver = base.some(e => e.ovMode === "override"), hasTight = base.some(e => e.ovMode === "tight");
+        const sInfo = cal.sabbathSederMap[key];
+        base.push({
+          type:"sab", vKey:"sab", overridden:hasOver,
+          title: hasOver ? L.sabOver : (hasTight ? L.sabTight : L.sabTitle),
+          ref:"Ex 20:8–11; Lev 23:3", window:cal.exactDayWindow(key),
+          seder: sInfo,
+          chips: hasOver ? [[C.conv,"gold"],[C.fireOk,"ok"],[C.noWork,"stop"],[C.meals,"ok"]] : [[C.conv,"gold"],[C.noFire,"stop"],[C.noWork,"stop"],[C.meals,"ok"]],
+          ovNote:""
+        });
+      }
+      (loadNotes()[key] || []).forEach((txt, idx) => base.push({ type:"feast", title:txt, ref:"Note", window:"", chips:[], ovNote:"", userIdx:idx }));
+      return base;
+    }
+
+    function renderGlance(cities, cals, showTimes) {
+      const L=I18N[currentLang], sec=document.getElementById("glanceSection");
+      if (!glanceToggle.checked) { sec.classList.add("hidden"); return; }
+      sec.classList.remove("hidden");
+      document.getElementById("glanceTitle").textContent = `📋 ${currentYear} ${L.glance}`;
+      document.getElementById("glanceHead").innerHTML = `<tr><th>${L.obsCol}</th>${cities.map(c=>`<th>${c.name}</th>`).join("")}<th>${L.ruleCol}</th></tr>`;
+      const tbody=document.getElementById("glanceBody"); tbody.innerHTML="";
+      const rows=cals[0].glance.filter(g=>g.startKey.startsWith(String(currentYear)));
+      const byCity=cals.map(c=>Object.fromEntries(c.glance.map(g=>[g.id,g])));
+      const pillCls={nm:"pill-nm",high:"pill-high",feast:"pill-feast",home:"pill-home"};
+
+      rows.forEach(r => {
+        const tr=document.createElement("tr"), td0=document.createElement("td");
+        td0.innerHTML = `<span class="type-pill ${pillCls[r.type]}">${r.type.toUpperCase()}</span><b>${r.title}</b>`;
+        tr.appendChild(td0);
+        const cis=byCity.map(m=>m[r.id]), split=new Set(cis.filter(Boolean).map(x=>x.startKey)).size>1;
+        cis.forEach(ci => {
+          const td=document.createElement("td"); if(split) td.className="split-diff"; td.style.whiteSpace="pre-line";
+          if (!ci) td.textContent="—";
+          else {
+            const dTxt = ci.endKey ? `${fmtShortDate(ci.startKey,currentLang)} – ${fmtShortDate(ci.endKey,currentLang)}` : fmtShortDate(ci.startKey,currentLang);
+            const ov = ci.ovNote ? ` [${ci.ovNote.split(" ")[0]}]` : "";
+            td.textContent = showTimes ? `${dTxt}${ov}\n${ci.endKey?ci.startTime:ci.window}` : `${dTxt}${ov}`;
+          }
+          tr.appendChild(td);
+        });
+        const tdr=document.createElement("td"); tdr.className="sub"; tdr.style.whiteSpace="pre-line";
+        tdr.textContent = `${r.rules} (${r.ref})${r.ovNote?"\n"+r.ovNote:""}`;
+        tr.appendChild(tdr); tbody.appendChild(tr);
+      });
+    }
+
+    function renderDayPanel(cities, cals, showTimes) {
+      const L=I18N[currentLang], [y,m,d]=selectedKey.split("-").map(Number), dt=new Date(y,m-1,d);
+      const hd=cals[0].hebDayMap[selectedKey], hSuf=hd?`  •  M${hd.mNum} D${hd.dNum} (${hd.mLabel})`:"";
+      document.getElementById("selectedDayTitle").textContent = `${L.days[dt.getDay()]}, ${L.months[m-1]} ${d}, ${y}${hSuf}`;
+      const box=document.getElementById("selectedDayEvents"); box.innerHTML="";
+      const colors={nm:"var(--nm)",high:"var(--high)",feast:"var(--feast)",home:"var(--home)",sab:"#cbd5e1"};
+
+      cities.forEach((city, ci) => {
+        const items = getDayItems(selectedKey, cals[ci], dt);
+        if (cities.length>1) { const hdr=document.createElement("div"); hdr.className="sub"; hdr.style.fontWeight="700"; hdr.style.margin="6px 0 4px"; hdr.textContent=`📍 ${city.name}`; box.appendChild(hdr); }
+        if (!items.length) { const p=document.createElement("div"); p.className="sub"; p.textContent=L.noEv; box.appendChild(p); return; }
+
+        items.forEach(it => {
+          const wrap=document.createElement("div"); wrap.className="ev-box"+(it.overridden?" sab-overridden":"");
+          const head=document.createElement("div"); head.className="ev-head";
+          const t=document.createElement("span"); t.textContent=it.title; t.style.color=colors[it.type]||"var(--text)"; head.appendChild(t);
+          if (it.userIdx!==undefined && ci===0) {
+            const del=document.createElement("button"); del.className="btn-danger"; del.textContent=L.delBtn;
+            del.onclick=()=>{const n=loadNotes();n[selectedKey].splice(it.userIdx,1);if(!n[selectedKey].length)delete n[selectedKey];saveNotes(n);render();};
+            head.appendChild(del);
+          }
+          wrap.appendChild(head);
+
+          const mp=[showTimes&&it.window?it.window:"", it.ref].filter(Boolean);
+          if (mp.length) { const meta=document.createElement("div"); meta.className="ev-meta"; meta.textContent=mp.join("  ·  "); wrap.appendChild(meta); }
+
+          if (it.seder) {
+            const sb=document.createElement("div"); sb.className="seder-banner";
+            if (it.seder.skipped) sb.textContent = L.sederSkip;
+            else {
+              const s = it.seder.seder;
+              sb.textContent = L.sederLbl.replace("{n}",s.n).replace("{r}",s.r).replace("{h}",s.h).replace("{p}",h2p(s.h));
+            }
+            wrap.appendChild(sb);
+          }
+
+          if (it.chips && it.chips.length) {
+            const cw=document.createElement("div"); cw.className="chips";
+            it.chips.forEach(([txt,cls])=>{const sp=document.createElement("span");sp.className=`chip ${cls}`;sp.textContent=txt;cw.appendChild(sp);});
+            wrap.appendChild(cw);
+          }
+          if (it.ovNote) { const ov=document.createElement("div"); ov.className="chip gold"; ov.style.marginTop="6px"; ov.style.display="inline-block"; ov.textContent=it.ovNote; wrap.appendChild(ov); }
+
+          if (it.vKey && VERSES_DB[it.vKey]) {
+            const vb=document.createElement("button"); vb.className="btn-sm"; vb.textContent=L.readBtn;
+            const vd=document.createElement("div"); vd.className="verse-drawer";
+            VERSES_DB[it.vKey].forEach(([ref, txt]) => {
+              const p=document.createElement("div"); p.style.marginBottom="6px";
+              p.innerHTML = `<b style="color:var(--nm);">${ref}:</b> ${txt}`;
+              vd.appendChild(p);
+            });
+            vb.onclick=()=>{ const open=vd.classList.toggle("open"); vb.textContent = open ? L.hideBtn : L.readBtn; };
+            wrap.appendChild(vb); wrap.appendChild(vd);
+          }
+          box.appendChild(wrap);
+        });
+      });
+    }
+
+    function renderMonthList(cal, dim, showTimes) {
+      const L=I18N[currentLang]; document.getElementById("monthListTitle").textContent=`${L.months[currentMonth]} ${currentYear}`;
+      const mList=document.getElementById("monthList"); mList.innerHTML=""; let total=0;
+      const colors={nm:"var(--nm)",high:"var(--high)",feast:"var(--feast)",home:"var(--home)"};
+      for (let d=1; d<=dim; d++) {
+        const dt=new Date(currentYear,currentMonth,d), key=`${currentYear}-${String(currentMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        getDayItems(key,cal,dt).filter(x=>x.type!=="sab").forEach(it=>{
+          total++; const row=document.createElement("div"); row.className="ev-box"; row.style.cursor="pointer"; row.style.marginBottom="6px";
+          row.onclick=()=>{selectedKey=key;render();};
+          const h=document.createElement("div"); h.className="ev-head"; h.textContent=`${fmtShortDate(key,currentLang)} — ${it.title}`; h.style.color=colors[it.type]||"var(--text)"; row.appendChild(h);
+          const meta=document.createElement("div"); meta.className="ev-meta"; meta.textContent=[showTimes&&it.window?it.window:"",...(it.chips||[]).map(c=>c[0])].filter(Boolean).join(" · "); row.appendChild(meta);
+          if (it.ovNote) { const ov=document.createElement("div"); ov.className="chip gold"; ov.style.marginTop="4px"; ov.style.display="inline-block"; ov.textContent=it.ovNote; row.appendChild(ov); }
+          mList.appendChild(row);
+        });
+      }
+      if (!total) { const p=document.createElement("div"); p.className="sub"; p.textContent=L.noMonthEv; mList.appendChild(p); }
+    }
+
+    function render() {
+      const warn=document.getElementById("astroWarn");
+      try {
+        if (typeof Astronomy==="undefined") { warn.textContent="Could not load astronomy-engine. Connect to internet on first load."; warn.style.display="block"; return; }
+        warn.style.display="none";
+        const L=I18N[currentLang], cities=getSelectedCities(), cals=cities.map(c=>getCityCalendar(c,currentLang)), showTimes=timesToggle.checked;
+        monthSelect.value=currentMonth; yearSelect.value=currentYear;
+        renderGlance(cities,cals,showTimes);
+
+        const ga=document.getElementById("gridArea");
+        if (!gridToggle.checked) { ga.classList.add("hidden"); return; }
+        ga.classList.remove("hidden");
+
+        grid.innerHTML=""; L.days.forEach(d=>{const el=document.createElement("div");el.className="day-name";el.textContent=d;grid.appendChild(el);});
+        const pc=cities[0], pCal=cals[0], todayKey=fmtKeyInTz(new Date(),pc.tz);
+        const firstDay=new Date(currentYear,currentMonth,1).getDay(), dim=new Date(currentYear,currentMonth+1,0).getDate();
+        for (let i=0; i<firstDay; i++) { const e=document.createElement("div"); e.className="cell empty"; grid.appendChild(e); }
+
+        const dotColor={nm:"var(--nm)",high:"var(--high)",feast:"var(--feast)",home:"var(--home)",sab:"var(--sab)"};
+        for (let d=1; d<=dim; d++) {
+          const dt=new Date(currentYear,currentMonth,d), key=`${currentYear}-${String(currentMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+          const items=getDayItems(key,pCal,dt), hd=pCal.hebDayMap[key], isSab=sabToggle.checked&&dt.getDay()===5;
+          const cell=document.createElement("div");
+          cell.className="cell"+(isSab?" sabbath-bg":"")+(key===todayKey?" today":"")+(key===selectedKey?" selected":"");
+          cell.onclick=()=>{selectedKey=key;render();};
+
+          const dRow=document.createElement("div"); dRow.className="date-row";
+          const num=document.createElement("span"); num.className="date-num"; num.textContent=d; dRow.appendChild(num);
+          if (hd) { const ht=document.createElement("span"); ht.className="heb-tag"; ht.textContent=`${hd.mNum}·${hd.dNum}`; dRow.appendChild(ht); }
+          cell.appendChild(dRow);
+
+          items.forEach(it=>{
+            const b=document.createElement("div"); b.className=`badge ${it.type}`;
+            if (it.type==="sab" && it.seder && !it.seder.skipped) b.textContent=`Seder ${it.seder.seder.n}`;
+            else b.textContent = it.type==="sab" ? L.legSab.split(" ")[0] : it.title;
+            cell.appendChild(b);
+          });
+
+          if (items.length) {
+            const dots=document.createElement("div"); dots.className="mobile-dots";
+            items.forEach(it=>{const dot=document.createElement("span");dot.className="m-dot";dot.style.background=dotColor[it.type]||"var(--feast)";dots.appendChild(dot);});
+            cell.appendChild(dots);
+          }
+          grid.appendChild(cell);
+        }
+        renderDayPanel(cities,cals,showTimes); renderMonthList(pCal,dim,showTimes);
+      } catch (err) { warn.textContent="Error: "+(err&&err.message?err.message:String(err)); warn.style.display="block"; }
+    }
+
+    // 5. OPENFREEMAP (MAPLIBRE GL) + GLOBAL DIRECTORY + GPS
+    const dirCont=document.getElementById("dirCont"), dirCountry=document.getElementById("dirCountry"), dirState=document.getElementById("dirState"), dirCity=document.getElementById("dirCity");
+    let map=null, pinMarker=null, pinCity=null;
+
+    function initDirectory() { dirCont.innerHTML=""; Object.keys(DIRECTORY).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;dirCont.appendChild(o);}); onContChange(); }
+    function onContChange() { dirCountry.innerHTML=""; Object.keys(DIRECTORY[dirCont.value]).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;dirCountry.appendChild(o);}); onCountryChange(); }
+    function onCountryChange() { dirState.innerHTML=""; Object.keys(DIRECTORY[dirCont.value][dirCountry.value]).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;dirState.appendChild(o);}); onStateChange(); }
+    function onStateChange() { dirCity.innerHTML=""; (DIRECTORY[dirCont.value][dirCountry.value][dirState.value]||[]).forEach(([name],i)=>{const o=document.createElement("option");o.value=i;o.textContent=name;dirCity.appendChild(o);}); }
+    function selectDirCity() {
+      const row=(DIRECTORY[dirCont.value][dirCountry.value][dirState.value]||[])[Number(dirCity.value)]; if(!row) return;
+      const [name,lat,lon,tz]=row, hub=BUILTIN_CITIES.find(c=>Math.abs(c.lat-lat)<0.05&&Math.abs(c.lon-lon)<0.05);
+      setPinCity(hub||{id:`dir_${name.replace(/[^a-z0-9]/gi,"_")}`,name,lat,lon,tz}, 9);
+    }
+    dirCont.addEventListener("change",()=>{onContChange();selectDirCity();}); dirCountry.addEventListener("change",()=>{onCountryChange();selectDirCity();});
+    dirState.addEventListener("change",()=>{onStateChange();selectDirCity();}); dirCity.addEventListener("change",selectDirCity);
+
+    async function resolveTzForCoords(lat, lon) {
+      try {
+        const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&timezone=auto&forecast_days=1`);
+        const js=await res.json(); if(js&&js.timezone) return js.timezone;
+      } catch {}
+      const off=Math.round(lon/15); return off===0?"UTC":(off>0?`Etc/GMT-${off}`:`Etc/GMT+${-off}`);
+    }
+
+    function ensureMap(lat, lon) {
+      if (typeof maplibregl==="undefined") {
+        document.getElementById("mapBox").classList.add("hidden"); document.getElementById("mapOfflineNote").classList.remove("hidden"); return;
+      }
+      document.getElementById("mapBox").classList.remove("hidden"); document.getElementById("mapOfflineNote").classList.add("hidden");
+      if (!map) {
+        map = new maplibregl.Map({ container:"mapBox", style:"https://tiles.openfreemap.org/styles/liberty", center:[lon,lat], zoom:4 });
+        map.addControl(new maplibregl.NavigationControl(), "top-right");
+        map.on("load", () => {
+          BUILTIN_CITIES.forEach(c => {
+            const el=document.createElement("div"); el.style.cssText="width:11px;height:11px;border-radius:50%;background:#38bdf8;border:2px solid #0f172a;cursor:pointer;";
+            el.title=c.name; el.onclick=e=>{e.stopPropagation();setPinCity(c,9);};
+            new maplibregl.Marker({element:el}).setLngLat([c.lon,c.lat]).addTo(map);
+          });
+        });
+        map.on("click", async e => {
+          const lt=e.lngLat.lat, ln=((e.lngLat.lng+540)%360)-180;
+          setPinCity({id:`pin_${lt.toFixed(2)}_${ln.toFixed(2)}`,name:`Pin (${lt.toFixed(2)}, ${ln.toFixed(2)})`,lat:lt,lon:ln,tz:"..."});
+          const tz=await resolveTzForCoords(lt,ln); setPinCity({...pinCity,tz});
+        });
+      }
+      setTimeout(()=>map.resize(), 140);
+    }
+
+    function setPinCity(c, zoomTo=null) {
+      pinCity=c; document.getElementById("pinTitle").textContent=c.name;
+      document.getElementById("pinCoords").textContent=`Lat: ${c.lat.toFixed(4)}, Lon: ${c.lon.toFixed(4)} · TZ: ${c.tz}`;
+      document.getElementById("pinLinks").innerHTML=`<a class="ext-link" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${c.lat},${c.lon}">↗ Google Maps</a><a class="ext-link" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=${c.lat},${c.lon}&q=${encodeURIComponent(c.name)}">↗ Apple Maps</a>`;
+      if (map && typeof maplibregl!=="undefined") {
+        if (!pinMarker) {
+          const el=document.createElement("div"); el.style.cssText="width:15px;height:15px;border-radius:50%;background:#fbbf24;border:2px solid #fff;";
+          pinMarker=new maplibregl.Marker({element:el}).setLngLat([c.lon,c.lat]).addTo(map);
+        } else pinMarker.setLngLat([c.lon,c.lat]);
+        if (zoomTo) map.flyTo({center:[c.lon,c.lat], zoom:zoomTo});
+      }
+    }
+
+    document.getElementById("citySearchBtn").addEventListener("click", async () => {
+      const q=document.getElementById("citySearchInput").value.trim(); if(!q) return;
+      const flat=[]; Object.values(DIRECTORY).forEach(cs=>Object.values(cs).forEach(ss=>Object.values(ss).forEach(arr=>arr.forEach(([n,la,lo,tz])=>flat.push({id:`dir_${n.replace(/[^a-z0-9]/gi,"_")}`,name:n,lat:la,lon:lo,tz})))));
+      const local=[...BUILTIN_CITIES,...flat].find(c=>c.name.toLowerCase().includes(q.toLowerCase()));
+      if (local) { setPinCity(local,9); return; }
+      try {
+        const res=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=en&format=json`);
+        const js=await res.json();
+        if (!js.results||!js.results.length) { alert("City not found."); return; }
+        const r=js.results[0], name=[r.name,r.admin1,r.country_code].filter(Boolean).join(", ");
+        setPinCity({id:`geo_${r.latitude.toFixed(2)}_${r.longitude.toFixed(2)}`,name,lat:r.latitude,lon:r.longitude,tz:r.timezone||await resolveTzForCoords(r.latitude,r.longitude)},9);
+      } catch { alert("Worldwide town search requires internet."); }
+    });
+
+    document.getElementById("gpsBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) { alert("GPS not supported."); return; }
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const lat=pos.coords.latitude, lon=pos.coords.longitude;
+        const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||await resolveTzForCoords(lat,lon);
+        setPinCity({id:`gps_${lat.toFixed(2)}_${lon.toFixed(2)}`,name:`📍 My GPS (${lat.toFixed(2)}, ${lon.toFixed(2)})`,lat,lon,tz},10);
+      }, () => alert("GPS permission denied or unavailable."));
+    });
+
+    const assignSlot=(sel,key)=>{
+      if(!pinCity||pinCity.tz==="...") return;
+      if(!BUILTIN_CITIES.some(c=>c.id===pinCity.id)) saveCustomCity(pinCity);
+      safeSet(key,pinCity.id); refreshCityDropdowns(); sel.value=pinCity.id;
+      document.getElementById("mapModal").classList.remove("open"); render();
+    };
+    document.getElementById("assignC1").addEventListener("click",()=>assignSlot(city1Sel,KEYS.c1));
+    document.getElementById("assignC2").addEventListener("click",()=>assignSlot(city2Sel,KEYS.c2));
+    document.getElementById("assignC3").addEventListener("click",()=>assignSlot(city3Sel,KEYS.c3));
+
+    document.getElementById("mapOpenBtn").addEventListener("click",()=>{
+      const c1=getSelectedCities()[0]; document.getElementById("mapModal").classList.add("open");
+      ensureMap(c1.lat,c1.lon); setPinCity(c1,5);
+    });
+    document.getElementById("mapCloseBtn").addEventListener("click",()=>document.getElementById("mapModal").classList.remove("open"));
+    document.getElementById("guideBtn").addEventListener("click",()=>document.getElementById("guideSection").classList.toggle("hidden"));
+    document.getElementById("guideCloseBtn").addEventListener("click",()=>document.getElementById("guideSection").classList.add("hidden"));
+
+    langSel.addEventListener("change",()=>{currentLang=langSel.value;safeSet(KEYS.lang,currentLang);applyTranslations();render();});
+    city1Sel.addEventListener("change",()=>{safeSet(KEYS.c1,city1Sel.value);render();});
+    city2Sel.addEventListener("change",()=>{safeSet(KEYS.c2,city2Sel.value);render();});
+    city3Sel.addEventListener("change",()=>{safeSet(KEYS.c3,city3Sel.value);render();});
+    gridToggle.addEventListener("change",()=>{safeSet(KEYS.grid,gridToggle.checked?"1":"0");render();});
+    glanceToggle.addEventListener("change",()=>{safeSet(KEYS.glance,glanceToggle.checked?"1":"0");render();});
+    timesToggle.addEventListener("change",()=>{safeSet(KEYS.times,timesToggle.checked?"1":"0");render();});
+    sabToggle.addEventListener("change",()=>{safeSet(KEYS.sab,sabToggle.checked?"1":"0");render();});
+    monthSelect.addEventListener("change",e=>{currentMonth=Number(e.target.value);render();});
+    yearSelect.addEventListener("change",e=>{currentYear=Number(e.target.value);render();});
+    document.getElementById("printBtn").addEventListener("click",()=>window.print());
+    document.getElementById("todayBtn").addEventListener("click",()=>{const t=new Date();currentYear=Math.min(Math.max(t.getFullYear(),MIN_YEAR),MAX_YEAR);currentMonth=t.getMonth();selectedKey=fmtKeyInTz(t,getSelectedCities()[0].tz);render();});
+    document.getElementById("prevBtn").addEventListener("click",()=>{if(currentMonth===0&&currentYear===MIN_YEAR)return;if(--currentMonth<0){currentMonth=11;currentYear--;}render();});
+    document.getElementById("nextBtn").addEventListener("click",()=>{if(currentMonth===11&&currentYear===MAX_YEAR)return;if(++currentMonth>11){currentMonth=0;currentYear++;}render();});
+    document.getElementById("addEventBtn").addEventListener("click",()=>{const inp=document.getElementById("newEventInput"),v=inp.value.trim();if(!v)return;const n=loadNotes();(n[selectedKey]??=[]).push(v);saveNotes(n);inp.value="";render();});
+
+    document.getElementById("exportBtn").addEventListener("click",()=>{
+      const city=getSelectedCities()[0], cal=getCityCalendar(city,currentLang), showTimes=timesToggle.checked;
+      const stamp=new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+      const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Yasharahla Auto Calendar//EN","CALSCALE:GREGORIAN"];
+      let uid=1;
+      Object.keys(cal.events).sort().forEach(k=>{
+        if(!k.startsWith(String(currentYear)))return;
+        const clean=k.replace(/-/g,""), next=addDaysToKey(k,1).replace(/-/g,"");
+        cal.events[k].forEach(ev=>{
+          const sum=(showTimes&&ev.window?`${ev.title} (${ev.window})`:ev.title).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,");
+          const desc=`${(ev.chips||[]).map(c=>c[0]).join(" • ")}${ev.ovNote?" | "+ev.ovNote:""} | ${ev.ref} | ${city.name}`.replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,");
+          ics.push("BEGIN:VEVENT",`UID:yash-${clean}-${uid++}@local`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${clean}`,`DTEND;VALUE=DATE:${next}`,`SUMMARY:${sum}`,`DESCRIPTION:${desc}`,"END:VEVENT");
+        });
+      });
+      ics.push("END:VCALENDAR");
+      const blob=new Blob([ics.join("\r\n")],{type:"text/calendar;charset=utf-8"}), url=URL.createObjectURL(blob), a=document.createElement("a");
+      a.href=url; a.download=`Yasharahla-${currentYear}-${city.id}.ics`; a.click(); URL.revokeObjectURL(url);
+    });
+
+    initDirectory();
+    applyTranslations();
+    render();
+  </script>
+</body>
+</html>
